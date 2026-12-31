@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -93,6 +93,26 @@
     <script src="auto-combo-key.js"></script>
     <script src="villains-level-badges.js"></script>
     <script src="shadow-boss-upgrade.js"></script>
+
+<!-- Free4Talk App Store SDK: load the bridge and announce that the game is ready. -->
+<script src="free4talk.js"></script>
+<script>
+(() => {
+  try {
+    if (typeof window.Free4Talk !== "function") {
+      console.error("Free4Talk SDK failed to load.");
+      return;
+    }
+
+    if (!window.free4talkClient) {
+      window.free4talkClient = window.Free4Talk();
+      window.free4talkClient.sendReady();
+    }
+  } catch (error) {
+    console.error("Free4Talk initialization failed:", error);
+  }
+})();
+</script>
 </body>
 </html>
 
