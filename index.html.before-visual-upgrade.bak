@@ -1,0 +1,44 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Village Warrior - Adventure</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="game">
+    <div id="background"></div>
+
+    <div id="hud">
+        <div class="logo">VILLAGE WARRIOR</div>
+        <div class="health">
+            <span>PLAYER HP</span>
+            <div class="health-bar"><div id="playerHealth"></div></div>
+        </div>
+        <div id="score">SCORE: 0</div>
+    </div>
+
+    <div id="world">
+        <img id="enemy" src="assets/attack-slime.gif" alt="Slime enemy">
+        <img id="player" src="assets/attack-claudecy-samurai.gif" alt="Samurai warrior">
+    </div>
+
+    <div id="message">
+        <h1>VILLAGE WARRIOR</h1>
+        <p>Enter the world. Become the legend.</p>
+        <button id="startButton">START GAME</button>
+    </div>
+
+    <div id="controls">
+        <span>A / D or ← / → : MOVE</span>
+        <span>SPACE : JUMP</span>
+        <span>J : ATTACK</span>
+        <span>F : FULLSCREEN</span>
+    </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d18">
+<title>SHADOW SAMURAI - Village Warrior</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="game">
+
+    <div id="background"></div>
+
+    <div id="hud">
+        <div class="logo">SHADOW SAMURAI</div>
+
+        <div class="health">
+            <span>WARRIOR HEALTH</span>
+            <div class="health-bar">
+                <div id="playerHealth"></div>
+            </div>
+        </div>
+
+        <div class="energy">
+            <span>SPIRIT ENERGY</span>
+            <div class="health-bar energy-bar">
+                <div id="specialEnergy"></div>
+            </div>
+        </div>
+
+        <div id="score">SCORE: 0</div>
+        <div id="comboDisplay">COMBO: 0</div>
+    </div>
+
+    <div id="world">
+
+        <div id="combatEffects"></div>
+
+        <img
+            id="enemy"
+            src="assets/attack-slime.gif"
+            alt="Slime enemy"
+            draggable="false"
+        >
+
+        <img
+            id="player"
+            src="assets/attack-claudecy-samurai.gif"
+            alt="Samurai warrior"
+            draggable="false"
+        >
+
+    </div>
+
+    <div id="message">
+        <h1>SHADOW SAMURAI</h1>
+        <p>ENTER THE WORLD. BECOME THE LEGEND.</p>
+        <button id="startButton">ENTER THE BATTLE</button>
+    </div>
+
+    <div id="controls">
+        <span>A / D : MOVE</span>
+        <span>SPACE : DOUBLE JUMP</span>
+        <span>SHIFT : DASH</span>
+        <span>J : COMBO ATTACK</span>
+        <span>K : POWER STRIKE</span>
+        <span>Q : ENERGY BURST</span>
+        <span>F : FULLSCREEN</span>
+    </div>
+
+</div>
+
+<script src="game.js"></script>
+<script src="boss.js"></script>
+<script src="boss-combat.js"></script>
+<script src="audio.js"></script>
+<script src="boss-appearance.js"></script>
+<script src="boss-motion.js"></script>
+<script src="boss-smash.js"></script>
+<script src="boss-impact.js"></script>
+<script src="boss-attack-motion.js"></script>
+<script src="samurai-motion.js"></script>
+<script src="samurai-effects.js"></script>
+<script src="sword-effects.js"></script>
+<script src="enemy-dodge.js"></script>
+<script src="enemy-health.js"></script>
+<script src="shadow-clone.js"></script>
+<script src="demon-mode.js"></script>
+<script src="demon-sword.js"></script>
+<script src="battle-arena.js"></script>
+<script src="boss-target-lock.js"></script>
+<script src="boss-telegraph.js"></script>
+<script src="arena-lighting.js"></script>
+<script src="samurai-combo.js"></script>
+<script src="samurai-aura.js"></script>
+<script src="samurai-landing.js"></script>
+<script>
+window.addEventListener("error", function(e) {
+    let box = document.getElementById("js-error-debug");
+    if (!box) {
+        box = document.createElement("div");
+        box.id = "js-error-debug";
+        box.style.cssText = "position:fixed;top:10px;left:10px;right:10px;z-index:999999;background:#600;color:white;padding:14px;font:14px monospace;white-space:pre-wrap;";
+        document.body.appendChild(box);
+    }
+    box.textContent += "\nERROR: " + e.message + "\nFILE: " + e.filename + "\nLINE: " + e.lineno;
+});
+window.addEventListener("unhandledrejection", function(e) {
+    alert("JavaScript Promise Error: " + e.reason);
+});
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,186 @@
+﻿* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #080b12;
+    font-family: Arial, sans-serif;
+    color: white;
+}
+
+#game {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #101725;
+}
+
+#background {
+    position: absolute;
+    inset: 0;
+    background-image: url("assets/village-scene.gif");
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    filter: brightness(.8);
+}
+
+#world {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+#player {
+    position: absolute;
+    width: clamp(120px, 17vw, 230px);
+    height: auto;
+    bottom: 9%;
+    left: 12%;
+    z-index: 5;
+    image-rendering: auto;
+    transform-origin: center bottom;
+}
+
+#enemy {
+    position: absolute;
+    width: clamp(75px, 10vw, 135px);
+    height: auto;
+    bottom: 9%;
+    right: 15%;
+    z-index: 4;
+}
+
+#hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 22px 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+    background: linear-gradient(#080b12cc, transparent);
+}
+
+.logo {
+    font-size: clamp(17px, 2.5vw, 28px);
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: #ffc857;
+    text-shadow: 0 2px 12px #000;
+}
+
+.health {
+    width: 190px;
+}
+
+.health span {
+    display: block;
+    font-size: 11px;
+    margin-bottom: 6px;
+    letter-spacing: 2px;
+}
+
+.health-bar {
+    width: 100%;
+    height: 13px;
+    background: #333;
+    border: 1px solid #fff7;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+#playerHealth {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, #e52d27, #ffb347);
+    transition: width .2s;
+}
+
+#score {
+    font-weight: bold;
+    color: #ffd166;
+    letter-spacing: 1px;
+}
+
+#message {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: #050914a8;
+    backdrop-filter: blur(5px);
+}
+
+#message h1 {
+    font-size: clamp(32px, 7vw, 76px);
+    color: #ffc857;
+    letter-spacing: 5px;
+    text-shadow: 0 5px 25px #000;
+}
+
+#message p {
+    margin: 15px 0 30px;
+    color: #ddd;
+    letter-spacing: 2px;
+}
+
+#startButton {
+    padding: 16px 42px;
+    border: 0;
+    border-radius: 5px;
+    background: linear-gradient(135deg, #ffb347, #ff7b00);
+    color: #17100a;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    cursor: pointer;
+    box-shadow: 0 5px 25px #ff9b2870;
+}
+
+#startButton:hover {
+    transform: scale(1.06);
+}
+
+#controls {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px 28px;
+    padding: 15px;
+    background: linear-gradient(transparent, #080b12dd);
+    color: white;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+@media (max-width: 600px) {
+    #hud {
+        padding: 14px;
+    }
+
+    .health {
+        width: 105px;
+    }
+
+    #controls {
+        gap: 8px 14px;
+        font-size: 9px;
+    }
+}
