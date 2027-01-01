@@ -27,6 +27,17 @@
     token: 0
   };
 
+  const remoteState = {
+    mode: "idle",
+    index: 0,
+    lastTime: 0,
+    attacking: false,
+    guarding: false,
+    moving: false,
+    sprinting: false,
+    facing: -1
+  };
+
   const paths = {};
 
   Object.keys(frames).forEach(name => {
@@ -113,10 +124,90 @@
     if (!state.attacking) setMode(chooseMovement());
   }
 
+  function chooseRemoteMovement() {
+    if (remoteState.guarding) return "guard";
+    if (remoteState.sprinting) return "run";
+    if (remoteState.moving) return "walk";
+    return "idle";
+  }
+
+  function setRemoteMode(mode, reset = false) {
+    if (!paths[mode]) return;
+    if (remoteState.mode !== mode || reset) {
+      remoteState.mode = mode;
+      remoteState.index = 0;
+      remoteState.lastTime = 0;
+      const remotePlayer = document.getElementById("remoteSamurai");
+      if (remotePlayer) remotePlayer.src = paths[mode][0];
+    }
+  }
+
+  function renderRemote(now) {
+    const remotePlayer = document.getElementById("remoteSamurai");
+    const list = paths[remoteState.mode];
+
+    if (remotePlayer && list && list.length) {
+      const mode = remoteState.mode;
+      const interval =
+        mode === "idle" ? 180 :
+        mode === "walk" ? 105 :
+        mode === "run" ? 75 :
+        mode === "J" ? 85 :
+        mode === "K" ? 115 :
+        mode === "guard" ? 220 : 90;
+
+      if (!remoteState.lastTime) remoteState.lastTime = now;
+
+      if (now - remoteState.lastTime >= interval) {
+        remoteState.lastTime = now;
+        remoteState.index++;
+
+        if (remoteState.index >= list.length) {
+          if (remoteState.attacking) {
+            remoteState.attacking = false;
+            setRemoteMode(chooseRemoteMovement(), true);
+          } else {
+            remoteState.index = 0;
+          }
+        }
+
+        remotePlayer.src = paths[remoteState.mode][remoteState.index];
+      }
+    }
+
+    requestAnimationFrame(renderRemote);
+  }
+
+  function setRemoteMovement(moving, sprinting, guarding) {
+    remoteState.moving = moving === true;
+    remoteState.sprinting = sprinting === true;
+    remoteState.guarding = guarding === true;
+
+    if (!remoteState.attacking) setRemoteMode(chooseRemoteMovement());
+  }
+
+  function playRemoteSequence(action) {
+    if (action === "Q") action = "K";
+    if (!["J", "K", "dash", "hurt"].includes(action)) return;
+
+    remoteState.attacking = true;
+    setRemoteMode(action, true);
+  }
+
+  function setRemoteFacing(facing) {
+    if (facing !== -1 && facing !== 1) return;
+    remoteState.facing = facing;
+    const remotePlayer = document.getElementById("remoteSamurai");
+    if (remotePlayer) remotePlayer.style.transform = `scaleX(${facing})`;
+  }
+
   window.FinTekkenCombat = {
     playSequence,
     setMovement,
     setGuarding,
+    playRemoteSequence,
+    setRemoteMovement,
+    setRemoteFacing,
     tryBlockIncomingAttack: () => false,
     get status() {
       return {
@@ -129,4 +220,5 @@
 
   player.src = paths.idle[0];
   requestAnimationFrame(render);
+  requestAnimationFrame(renderRemote);
 })();

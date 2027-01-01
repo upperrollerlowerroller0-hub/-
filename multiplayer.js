@@ -62,8 +62,14 @@
     else state.client.sendTcpMessage(to, payload);
   }
   function sendOpponent(data, protocol = "TCP") { if (state.opponentId) send(state.opponentId, data, protocol); }
-  function local() { return typeof window.getSamuraiLocalState === "function" ? window.getSamuraiLocalState() : { x: 12, y: 0, facing: 1 }; }
+  function local() { return typeof window.getSamuraiLocalState === "function" ? window.getSamuraiLocalState() : { x: 12, y: 0, facing: 1, moving: false, sprinting: false, guarding: false }; }
   function validNumber(n, min, max) { return typeof n === "number" && Number.isFinite(n) && n >= min && n <= max; }
+  function validMovement(data) {
+    return ["moving", "sprinting", "guarding"].every(key => data[key] === undefined || typeof data[key] === "boolean");
+  }
+  function remoteMovement(data) {
+    return { moving: data.moving === true, sprinting: data.sprinting === true, guarding: data.guarding === true };
+  }
   function recordAttack(attackId) {
     state.seenAttacks.add(attackId);
     if (state.seenAttacks.size > 512) {
@@ -260,12 +266,12 @@
     if (!data || typeof data !== "object" || data.v !== 1 || data.game !== "FIN_SAMURAI_PVP" || from !== state.opponentId) return;
     if (data.type !== "PVP_START" && data.matchId !== state.matchId) return;
     if (data.type === "PVP_POS") {
-      if (!validNumber(data.x,0,88) || !validNumber(data.y,0,500) || ![-1,1].includes(data.facing)) return;
+      if (!validNumber(data.x,0,88) || !validNumber(data.y,0,500) || ![-1,1].includes(data.facing) || !validMovement(data)) return;
       const prev = state.positions.get(from);
       if (prev && Math.abs(data.x - prev.x) > 36) return;
-      const pos = { x: data.x, y: data.y, facing: data.facing, receivedAt: Date.now() };
+      const pos = { x: data.x, y: data.y, facing: data.facing, ...remoteMovement(data), receivedAt: Date.now() };
       state.positions.set(from, pos);
-      if (window.setSamuraiRemoteState) window.setSamuraiRemoteState(pos.x, pos.y, pos.facing);
+      if (window.setSamuraiRemoteState) window.setSamuraiRemoteState(pos.x, pos.y, pos.facing, pos);
       return;
     }
     if (data.type === "PVP_START" && !state.isHost && selfId && typeof data.matchId === "string" && state.acceptedMatchId !== data.matchId && Array.isArray(data.roster) && data.roster.length === 2 && data.roster[0] !== data.roster[1] && data.roster.includes(selfId) && data.roster.includes(from) && data.round === 1 && data.scores && data.scores[data.roster[0]] === 0 && data.scores[data.roster[1]] === 0) {
@@ -310,9 +316,10 @@
       }
       for (const id of state.roster) if (validNumber(data.hp[id],0,100)) setHp(id, data.hp[id]);
       const opponentPos = data.positions && data.positions[state.opponentId];
-      if (opponentPos && validNumber(opponentPos.x,0,88) && validNumber(opponentPos.y,0,500) && [-1,1].includes(opponentPos.facing) && window.setSamuraiRemoteState) {
-        state.positions.set(state.opponentId, opponentPos);
-        window.setSamuraiRemoteState(opponentPos.x, opponentPos.y, opponentPos.facing);
+      if (opponentPos && validNumber(opponentPos.x,0,88) && validNumber(opponentPos.y,0,500) && [-1,1].includes(opponentPos.facing) && validMovement(opponentPos) && window.setSamuraiRemoteState) {
+        const pos = { ...opponentPos, ...remoteMovement(opponentPos) };
+        state.positions.set(state.opponentId, pos);
+        window.setSamuraiRemoteState(pos.x, pos.y, pos.facing, pos);
       }
       return;
     }
@@ -408,7 +415,7 @@
     if (state.started && state.roundActive && state.opponentId && selfId && now - state.lastSend > 55) {
       state.lastSend = now;
       const p = local();
-      sendOpponent({ type:"PVP_POS", x:Math.max(0,Math.min(88,p.x)), y:Math.max(0,Math.min(500,p.y)), facing:p.facing === -1 ? -1 : 1 }, "UDP");
+      sendOpponent({ type:"PVP_POS", x:Math.max(0,Math.min(88,p.x)), y:Math.max(0,Math.min(500,p.y)), facing:p.facing === -1 ? -1 : 1, moving:p.moving === true, sprinting:p.sprinting === true, guarding:p.guarding === true }, "UDP");
     }
     if (state.isHost && state.started && state.roundActive && now - state.lastStateBroadcast > 180) { state.lastStateBroadcast = now; broadcastState(); }
     requestAnimationFrame(tick);

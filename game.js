@@ -241,7 +241,7 @@ function ensureRemoteSamurai() {
 
  remoteSamurai = document.createElement("img");
  remoteSamurai.id = "remoteSamurai";
- remoteSamurai.src = SAMURAI_IDLE_IMAGE;
+ remoteSamurai.src = "./samurai-animations-clean/idle-01.png";
  remoteSamurai.alt = "Opponent Samurai";
  remoteSamurai.draggable = false;
  remoteSamurai.style.cssText =
@@ -250,9 +250,17 @@ function ensureRemoteSamurai() {
  return remoteSamurai;
 }
 
-window.getSamuraiLocalState = () => ({
- x, y, facing
-});
+window.getSamuraiLocalState = () => {
+ const moving = !!(
+  keys["arrowright"] || keys["d"] ||
+  keys["arrowleft"] || keys["a"]
+ );
+ return {
+  x, y, facing, moving,
+  sprinting: moving && !!keys["shift"],
+  guarding: false
+ };
+};
 
 window.setSamuraiPvpSpawn = (spawnX, spawnFacing) => {
  if (!Number.isFinite(spawnX) || ![-1,1].includes(spawnFacing)) return;
@@ -264,27 +272,42 @@ window.setSamuraiPvpSpawn = (spawnX, spawnFacing) => {
 window.playSamuraiRemoteAttack = action => {
  if (!samuraiPvpMode || !remoteSamurai || !["J","K","Q"].includes(action)) return;
  const sprite = remoteSamurai;
- playSamuraiSpriteAnimation(sprite, action);
+ const combat = window.FinTekkenCombat;
+ if (combat && typeof combat.playRemoteSequence === "function") {
+  combat.playRemoteSequence(action);
+ }
  const duration = action === "J" ? 180 : action === "K" ? 320 : 420;
  const direction = remoteSamuraiTarget?.facing || -1;
+ if (combat && typeof combat.setRemoteFacing === "function") {
+  combat.setRemoteFacing(direction);
+ }
  sprite.animate([
-  { transform: `translateX(0) scaleX(${direction})` },
-  { transform: `translateX(${direction * -18}px) scaleX(${direction})`, offset: 0.35 },
-  { transform: `translateX(${direction * 5}px) scaleX(${direction})`, offset: 0.65 },
-  { transform: `translateX(0) scaleX(${direction})` }
+  { translate: "0px 0px" },
+  { translate: `${direction * -18}px 0px`, offset: 0.35 },
+  { translate: `${direction * 5}px 0px`, offset: 0.65 },
+  { translate: "0px 0px" }
  ], { duration, easing: "ease-out" });
 };
 
-window.setSamuraiRemoteState = (rx, ry, rf) => {
+window.setSamuraiRemoteState = (rx, ry, rf, movement = {}) => {
  if (!samuraiPvpMode || !Number.isFinite(rx) ||
-     !Number.isFinite(ry) || ![-1,1].includes(rf)) return;
+     !Number.isFinite(ry) || ![-1,1].includes(rf) ||
+     !movement || typeof movement !== "object") return;
 
- remoteSamuraiTarget = { x: rx, y: ry, facing: rf };
+ const moving = movement.moving === true;
+ const sprinting = movement.sprinting === true;
+ const guarding = movement.guarding === true;
+ remoteSamuraiTarget = { x: rx, y: ry, facing: rf, moving, sprinting, guarding };
  const sprite = ensureRemoteSamurai();
 
  sprite.style.left = rx + "%";
  sprite.style.bottom = `calc(9% + ${ry}px)`;
  sprite.style.transform = `scaleX(${rf})`;
+ const combat = window.FinTekkenCombat;
+ if (combat && typeof combat.setRemoteFacing === "function") combat.setRemoteFacing(rf);
+ if (combat && typeof combat.setRemoteMovement === "function") {
+  combat.setRemoteMovement(moving, sprinting, guarding);
+ }
 };
 
 window.setSamuraiPvpMode = enabled => {
