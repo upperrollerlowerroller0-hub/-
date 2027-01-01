@@ -187,7 +187,15 @@ effectStyle.textContent = `
 document.head.appendChild(effectStyle);
 
 const enemyUI = document.createElement("div");
-enemyUI.style.display = "none";
+enemyUI.innerHTML = `
+ <div class="enemy-health-box">
+  <div class="enemy-health-fill"></div>
+ </div>
+ <div class="enemy-status">SLIME</div>
+`;
+enemyUI.style.cssText =
+ "position:absolute;inset:0;pointer-events:none;z-index:20;display:none;";
+world.appendChild(enemyUI);
 
 const enemyHealthFill =
  enemyUI.querySelector(".enemy-health-fill");
