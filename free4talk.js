@@ -123,3 +123,20 @@
     destroy
   };
 };
+
+
+
+
+
+const ALLOWED_ORIGINS = new Set(["https://free4talk.com", "https://www.free4talk.com"]);
+window.addEventListener("message", (event) => {
+  if (!ALLOWED_ORIGINS.has(event.origin)) return;
+  const msg = event.data;
+  if (!msg || typeof msg !== "object") return;
+  if (msg.cmd === "READY" || msg.type === "READY") {
+    window.dispatchEvent(new CustomEvent("free4talk:ready", { detail: msg }));
+  }
+  if (msg.cmd === "DISPLAY_MODE" || msg.type === "DISPLAY_MODE") {
+    window.dispatchEvent(new CustomEvent("free4talk:display-mode", { detail: msg.data || msg.mode }));
+  }
+});

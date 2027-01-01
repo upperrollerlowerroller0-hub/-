@@ -31,6 +31,14 @@ function playSamuraiSpriteAnimation(sprite, action) {
  }, duration);
 }
 
+
+function playLocalSamuraiAction(action) {
+ if (window.FinTekkenCombat && typeof window.FinTekkenCombat.playSequence === "function") {
+  window.FinTekkenCombat.playSequence(action);
+ } else {
+  playSamuraiSpriteAnimation(player, action);
+ }
+}
 let running = false;
 let samuraiPvpMode = false;
 let remoteSamurai = null;
@@ -308,6 +316,20 @@ function updatePlayer() {
  const left = x + "%";
  const bottom = `calc(9% + ${y}px)`;
  const transform = `scaleX(${facing}) ${attacking ? "scale(1.12)" : ""}`;
+
+ const moving = !!(
+  keys["arrowright"] || keys["d"] ||
+  keys["arrowleft"] || keys["a"]
+ );
+ const sprinting = moving && !!keys["shift"];
+ if (window.FinTekkenCombat) {
+  window.FinTekkenCombat.setMovement(moving, sprinting);
+ }
+
+ player.style.setProperty("--samurai-attack-x", (facing * 12) + "px");
+ player.classList.toggle("tekken-walking", moving);
+ player.classList.toggle("tekken-running", sprinting);
+ player.classList.toggle("tekken-attacking", attacking);
 
  if (left !== lastPlayerLeft) {
   player.style.left = left;
@@ -608,7 +630,7 @@ function attack() {
  attacking = true;
  attackHit = false;
  attackTimer = 0;
- playSamuraiSpriteAnimation(player, "J");
+ playLocalSamuraiAction("J");
  attackCooldown = 300;
  comboWindow = 650;
 
@@ -678,7 +700,7 @@ function powerStrike() {
  attacking = true;
  attackHit = false;
  attackTimer = 120;
- playSamuraiSpriteAnimation(player, "K");
+ playLocalSamuraiAction("K");
  attackCooldown = 350;
 
  createSlash();
@@ -706,7 +728,7 @@ function energyBurst() {
 
  energy -= 35;
  burstCooldown = 1200;
- playSamuraiSpriteAnimation(player, "Q");
+ playLocalSamuraiAction("Q");
 
  if (samuraiPvpMode && window.F4TPvP && window.F4TPvP.active) {
   window.F4TPvP.requestAttack("Q");
@@ -936,12 +958,12 @@ const delta = rawDelta * window.getCombatTimeScale();
  const frame = delta / 16.67;
 
  if (keys["arrowright"] || keys["d"]) {
-  if (dashTimer <= 0) x += speed * frame;
+  if (dashTimer <= 0) x += (keys['shift'] ? speed * 1.65 : speed) * frame;
   facing = 1;
  }
 
  if (keys["arrowleft"] || keys["a"]) {
-  if (dashTimer <= 0) x -= speed * frame;
+  if (dashTimer <= 0) x -= (keys['shift'] ? speed * 1.65 : speed) * frame;
   facing = -1;
  }
 

@@ -9,7 +9,7 @@
             if (!ctx) {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (!AudioCtx) return null;
-                ctx = new AudioCtx();
+                ctx = new AudioCtx(); window.audioFxCtx = ctx;
             }
             if (ctx.state === "suspended") {
                 ctx.resume().catch(() => {});
@@ -88,3 +88,4 @@
         }
     };
 })();
+

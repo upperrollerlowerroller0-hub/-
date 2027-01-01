@@ -346,18 +346,34 @@ html, body {
     to { text-shadow: 0 0 10px #ffd34d, 0 0 25px #ff0000, 0 0 35px #ff4500; }
 }
 
+
 @keyframes finSamuraiIdle {
-  0%, 100% { transform: translate3d(0, 0, 0) scaleY(1); }
-  50% { transform: translate3d(0, -3px, 0) scaleY(1.018); }
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  50% { translate: 0 -3px; rotate: 0deg; }
 }
 
-#player:not(.tekken-guard) {
-  animation: finSamuraiIdle 1.6s ease-in-out infinite;
+@keyframes finSamuraiWalk {
+  0%, 100% { translate: 0 0; rotate: -1deg; }
+  25% { translate: 0 -5px; rotate: 2deg; }
+  50% { translate: 0 1px; rotate: -1deg; }
+  75% { translate: 0 -5px; rotate: 2deg; }
+}
+
+@keyframes finSamuraiRun {
+  0%, 100% { translate: 0 0; rotate: -2deg; }
+  25% { translate: 0 -8px; rotate: 3deg; }
+  50% { translate: 0 2px; rotate: -2deg; }
+  75% { translate: 0 -8px; rotate: 3deg; }
+}
+
+@keyframes finSamuraiAttack {
+  0% { translate: 0 0; }
+  35% { translate: var(--samurai-attack-x, 12px) -2px; }
+  100% { translate: 0 0; }
+}
+
+#player {
   transform-origin: bottom center;
-}
-
-#player.tekken-guard {
-  animation: none;
 }
 
 #player::after {
@@ -372,75 +388,18 @@ html, body {
   pointer-events: none;
 }
 
-#player.tekken-attacking {
-  animation: none;
-}
-
-@keyframes finSamuraiWalk {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) skewX(0deg) scaleY(1);
-  }
-  25% {
-    transform: translate3d(0, -4px, 0) skewX(-3deg) scaleY(1.02);
-  }
-  50% {
-    transform: translate3d(0, 1px, 0) skewX(0deg) scaleY(0.97);
-  }
-  75% {
-    transform: translate3d(0, -4px, 0) skewX(3deg) scaleY(1.02);
-  }
-}
-
-#player.tekken-walking:not(.tekken-attacking):not(.tekken-guard) {
-  animation: finSamuraiWalk 0.36s ease-in-out infinite;
-  transform-origin: bottom center;
-}
-
-#player.tekken-walking::after {
-  transform: scaleX(1.18);
-  opacity: 0.95;
-}
-
-@keyframes finSamuraiLegStride {
-  0%, 100% { transform: translateX(-10px) scaleX(0.85); }
-  50% { transform: translateX(10px) scaleX(1.22); }
+#player:not(.tekken-walking):not(.tekken-running):not(.tekken-attacking):not(.tekken-guard) {
+  animation: finSamuraiIdle 1.6s ease-in-out infinite !important;
 }
 
 #player.tekken-walking:not(.tekken-attacking):not(.tekken-guard) {
   animation: finSamuraiWalk 0.36s ease-in-out infinite !important;
 }
 
-#player.tekken-walking::before {
-  content: "";
-  position: absolute;
-  left: 20%;
-  right: 20%;
-  bottom: 2%;
-  height: 10%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, rgba(255, 235, 175, 0.7), transparent);
-  animation: finSamuraiLegStride 0.36s ease-in-out infinite;
-  pointer-events: none;
+#player.tekken-running:not(.tekken-attacking):not(.tekken-guard) {
+  animation: finSamuraiRun 0.25s ease-in-out infinite !important;
 }
 
-#player.tekken-walking::before {
-  content: none !important;
-  display: none !important;
-  animation: none !important;
-}
-
-#player.tekken-walking:not(.tekken-attacking):not(.tekken-guard) {
-  animation: finSamuraiIdle 1.6s ease-in-out infinite !important;
-}
-
-#player.tekken-walking::before {
-  content: none !important;
-  display: none !important;
-  animation: none !important;
-}
-
-#player,
-#player:not(.tekken-guard),
-#player.tekken-walking:not(.tekken-attacking):not(.tekken-guard) {
-  animation: none !important;
+#player.tekken-attacking {
+  animation: finSamuraiAttack 0.28s ease-out !important;
 }

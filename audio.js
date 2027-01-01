@@ -6,7 +6,7 @@
     let muted = false;
 
     function init() {
-        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); window.audioCtx = audio;
         if (audio.state === "suspended") audio.resume();
     }
 
@@ -96,3 +96,4 @@
         }).observe(victory, { attributes: true, attributeFilter: ["style"] });
     }
 })();
+
