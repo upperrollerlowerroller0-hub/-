@@ -1,10 +1,12 @@
-﻿window.Free4Talk = function Free4Talk() {
-  if (!window.parent) {
+﻿window.Free4Talk = function Free4Talk(options = {}) {
+  const parentWin = window.parent;
+  const isEmbedded = Boolean(parentWin && parentWin !== window);
+
+  if (!isEmbedded && options.requireParent) {
     throw new Error("Not found parent window");
   }
 
   const isDEV = window.location.href.indexOf("http://localhost:3456/") === 0;
-
   const PARENT_ORIGIN = isDEV
     ? "http://localhost:6969"
     : "https://www.free4talk.com";
@@ -22,20 +24,27 @@
     UDP: "UDP"
   };
 
+  let readySent = false;
+  let destroyed = false;
+
   const postMessage = (data = {}) => {
-    window.parent.postMessage(data, PARENT_ORIGIN);
+    if (destroyed || !isEmbedded) return false;
+    parentWin.postMessage(data, PARENT_ORIGIN);
+    return true;
   };
 
-  const sendReady = () => {
-    postMessage({
-      cmd: COMMAND.READY
-    });
+  const sendReady = (force = false) => {
+    if (readySent && !force) return false;
+    const ok = postMessage({ cmd: COMMAND.READY });
+    if (ok) readySent = true;
+    return ok;
   };
 
   const sendMessage = (to, data, { protocol = PROTOCOL.TCP } = {}) => {
-    postMessage({
+    const safeProtocol = protocol === PROTOCOL.UDP ? PROTOCOL.UDP : PROTOCOL.TCP;
+    return postMessage({
       cmd: COMMAND.MESSAGE,
-      protocol,
+      protocol: safeProtocol,
       to: Array.isArray(to) ? to.join("|") : to,
       data
     });
@@ -47,35 +56,33 @@
   const sendUdpMessage = (to, data) =>
     sendMessage(to, data, { protocol: PROTOCOL.UDP });
 
+  const EVENTS = {
+    ME: "free4talk:me",
+    PARTICIPANT_LIST: "free4talk:participant-list",
+    DISPLAY_MODE: "free4talk:display-mode",
+    READY: "free4talk:ready",
+    MESSAGE: "free4talk:message"
+  };
+
   const handleMessage = event => {
-    if (event.source !== window.parent) return;
+    if (destroyed || !isEmbedded) return;
+    if (event.source !== parentWin) return;
     if (event.origin !== PARENT_ORIGIN) return;
 
     const message = event.data;
     if (!message || typeof message !== "object") return;
 
-    const { from, data } = message;
+    const eventName = EVENTS[message.cmd];
+    if (!eventName) return;
 
-    const events = {
-      ME: "free4talk:me",
-      PARTICIPANT_LIST: "free4talk:participant-list",
-      DISPLAY_MODE: "free4talk:display-mode",
-      READY: "free4talk:ready",
-      MESSAGE: "free4talk:message"
-    };
-
-    const eventName = events[message.cmd];
-
-    if (eventName) {
-      window.dispatchEvent(
-        new CustomEvent(eventName, {
-          detail: { from, data }
-        })
-      );
-    }
+    window.dispatchEvent(
+      new CustomEvent(eventName, {
+        detail: { from: message.from, data: message.data }
+      })
+    );
   };
 
-  const createClientIframe = (type, id, options = {}) => {
+  const createClientIframe = (type, id, iframeOptions = {}) => {
     const fields = [
       "fontFamily", "fontSize", "fontWeight", "fontStyle",
       "lineHeight", "letterSpacing", "color", "textAlign",
@@ -87,29 +94,32 @@
     ];
 
     const values = { type, id };
-
     fields.forEach(key => {
-      values[key] = options[key] || "";
+      values[key] = iframeOptions[key] || "";
     });
 
     const params = new URLSearchParams(values);
     const iframe = document.createElement("iframe");
-
-    iframe.src =
-      `${PARENT_ORIGIN}/external-app-client.html?${params.toString()}`;
-
+    iframe.src = `${PARENT_ORIGIN}/external-app-client.html?${params.toString()}`;
     iframe.setAttribute("sandbox", "allow-scripts allow-same-origin");
-
     return iframe;
   };
 
   window.addEventListener("message", handleMessage);
 
+  const destroy = () => {
+    if (destroyed) return;
+    destroyed = true;
+    window.removeEventListener("message", handleMessage);
+  };
+
   return {
+    isEmbedded,
     sendReady,
     sendMessage,
     sendTcpMessage,
     sendUdpMessage,
-    createClientIframe
+    createClientIframe,
+    destroy
   };
 };

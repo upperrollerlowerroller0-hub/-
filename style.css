@@ -333,3 +333,15 @@ html, body {
 
 
 .logo, h1 { white-space: nowrap !important; }
+
+.samurai-title {
+    display: inline-block;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    animation: samuraiNameGlow 2s ease-in-out infinite alternate;
+}
+
+@keyframes samuraiNameGlow {
+    from { text-shadow: 0 0 5px #ffae00, 0 0 10px #ff3300; }
+    to { text-shadow: 0 0 10px #ffd34d, 0 0 25px #ff0000, 0 0 35px #ff4500; }
+}
