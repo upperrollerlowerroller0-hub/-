@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   "use strict";
   const ORIGIN = "https://www.free4talk.com";
   const $ = id => document.getElementById(id);
@@ -208,7 +208,13 @@
       return;
     }
     if (data.type === "PVP_STATE" && !state.isHost && data.hp && typeof data.hp === "object") {
-      for (const id of state.roster) if (validNumber(data.hp[id],0,100)) setHp(id, data.hp[id]);
+      for (const id of state.roster) if (validNumber(data.hp[id],0,100)) setHp(id,data.hp[id]);
+
+      const opponentPos = data.positions && data.positions[state.opponentId];
+      if (opponentPos && validNumber(opponentPos.x,0,88) && validNumber(opponentPos.y,0,500) && [-1,1].includes(opponentPos.facing) && window.setSamuraiRemoteState) {
+        state.positions.set(state.opponentId, opponentPos);
+        window.setSamuraiRemoteState(opponentPos.x, opponentPos.y, opponentPos.facing);
+      }
       return;
     }
     if (data.type === "PVP_END") {
@@ -243,7 +249,7 @@
   window.addEventListener("message", onParentMessage);
 
   startButton.addEventListener("click", event => {
-    if (!state.sdkReady || (state.roster.length === 2 && !state.isHost) || (!state.authorizedStart && state.started)) {
+    if ((state.roster.length === 2 && (!state.sdkReady || !state.isHost)) || (!state.authorizedStart && state.started)) {
       event.preventDefault(); event.stopImmediatePropagation();
       if (!state.sdkReady) status("CONNECTING TO FREE4TALKâ€¦");
       else if (state.roster.length !== 2) status("WAITING FOR SECOND PLAYERâ€¦");
@@ -277,4 +283,3 @@
   init();
   requestAnimationFrame(tick);
 })();
-

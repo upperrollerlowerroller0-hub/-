@@ -1,4 +1,4 @@
-﻿const player = document.getElementById("player");
+const player = document.getElementById("player");
 const enemy = document.getElementById("enemy");
 const message = document.getElementById("message");
 const startButton = document.getElementById("startButton");
@@ -12,6 +12,9 @@ const comboDisplay = document.getElementById("comboDisplay");
 const keys = {};
 
 let running = false;
+let samuraiPvpMode = false;
+let remoteSamurai = null;
+let remoteSamuraiTarget = null;
 let x = 12, y = 0, velocityY = 0;
 let health = 100, score = 0;
 let enemyX = 75, enemyHealth = 100;
@@ -199,17 +202,98 @@ const enemyHealthFill =
 const enemyStatus =
  enemyUI.querySelector(".enemy-status");
 
+let lastPlayerLeft = null;
+let lastPlayerBottom = null;
+let lastPlayerTransform = null;
+let lastEnemyLeft = null;
+let lastEnemyTransform = null;
+
+function ensureRemoteSamurai() {
+ if (remoteSamurai && remoteSamurai.isConnected) return remoteSamurai;
+
+ remoteSamurai = document.createElement("img");
+ remoteSamurai.id = "remoteSamurai";
+ remoteSamurai.src = player.src;
+ remoteSamurai.alt = "Opponent Samurai";
+ remoteSamurai.draggable = false;
+ remoteSamurai.style.cssText =
+  "position:absolute;width:clamp(120px,17vw,230px);height:auto;left:75%;bottom:9%;z-index:5;pointer-events:none;transform:scaleX(-1);";
+ world.appendChild(remoteSamurai);
+ return remoteSamurai;
+}
+
+window.getSamuraiLocalState = () => ({
+ x, y, facing
+});
+
+window.setSamuraiRemoteState = (rx, ry, rf) => {
+ if (!samuraiPvpMode || !Number.isFinite(rx) ||
+     !Number.isFinite(ry) || ![-1,1].includes(rf)) return;
+
+ remoteSamuraiTarget = { x: rx, y: ry, facing: rf };
+ const sprite = ensureRemoteSamurai();
+
+ sprite.style.left = rx + "%";
+ sprite.style.bottom = `calc(9% + ${ry}px)`;
+ sprite.style.transform = `scaleX(${rf})`;
+};
+
+window.setSamuraiPvpMode = enabled => {
+ samuraiPvpMode = !!enabled;
+ enemy.style.display = samuraiPvpMode ? "none" : "";
+ enemy.style.opacity = "1";
+
+ if (samuraiPvpMode) {
+  ensureRemoteSamurai();
+ } else if (remoteSamurai) {
+  remoteSamurai.remove();
+  remoteSamurai = null;
+  remoteSamuraiTarget = null;
+ }
+};
+
+window.applySamuraiPvpHealth = hp => {
+ if (!Number.isFinite(hp)) return;
+ health = Math.max(0, Math.min(100, hp));
+ updateHealth();
+};
+
+window.applySamuraiPvpKnockback = amount => {
+ if (!Number.isFinite(amount)) return;
+ x = Math.max(0, Math.min(88, x + amount));
+ updatePlayer();
+};
 function updatePlayer() {
- player.style.left = x + "%";
- player.style.bottom = `calc(9% + ${y}px)`;
- player.style.transform =
-  `scaleX(${facing}) ${attacking ? "scale(1.12)" : ""}`;
+ const left = x + "%";
+ const bottom = `calc(9% + ${y}px)`;
+ const transform = `scaleX(${facing}) ${attacking ? "scale(1.12)" : ""}`;
+
+ if (left !== lastPlayerLeft) {
+  player.style.left = left;
+  lastPlayerLeft = left;
+ }
+ if (bottom !== lastPlayerBottom) {
+  player.style.bottom = bottom;
+  lastPlayerBottom = bottom;
+ }
+ if (transform !== lastPlayerTransform) {
+  player.style.transform = transform;
+  lastPlayerTransform = transform;
+ }
 }
 
 function updateEnemy() {
- enemy.style.right = "auto";
- enemy.style.left = enemyX + "%";
- enemy.style.transform = `scaleX(${enemyFacing})`;
+ const left = enemyX + "%";
+ const transform = `scaleX(${enemyFacing})`;
+
+ if (left !== lastEnemyLeft) {
+  enemy.style.left = left;
+  lastEnemyLeft = left;
+ }
+ if (transform !== lastEnemyTransform) {
+  enemy.style.transform = transform;
+  lastEnemyTransform = transform;
+ }
 }
 
 function updateHealth() {
@@ -262,6 +346,7 @@ function removeLater(element, delay) {
 }
 
 function createParticles(px, py, count = 12, color = "#ffd447") {
+ count = Math.min(count, 10);
  for (let i = 0; i < count; i++) {
   const p = document.createElement("div");
   p.className = "particle";
@@ -324,7 +409,13 @@ function createDeathEffect(px) {
  removeLater(b, 550);
 }
 
+let lastDashTrailAt = 0;
+
 function createDashTrail() {
+ const now = performance.now();
+ if (now - lastDashTrailAt < 70) return;
+ lastDashTrailAt = now;
+
  const t = document.createElement("div");
  t.className = "dash-trail";
  positionEffect(t, x, y + 10);
@@ -414,6 +505,33 @@ function endGame() {
   .addEventListener("click", startGame);
 }
 
+window.showSamuraiPvpResult = (winnerName, detail, onRematch) => {
+ running = false;
+ message.replaceChildren();
+
+ const title = document.createElement("h1");
+ title.textContent = winnerName;
+
+ const subtitle = document.createElement("p");
+ subtitle.textContent = detail;
+
+ const button = document.createElement("button");
+ button.id = "pvpRematchButton";
+ button.textContent = "REQUEST REMATCH";
+ button.addEventListener("click", () => {
+  button.disabled = true;
+  button.textContent = "WAITING FOR OPPONENT...";
+  if (typeof onRematch === "function") onRematch();
+ });
+
+ message.append(title, subtitle, button);
+ message.style.display = "flex";
+};
+
+window.restartSamuraiGame = () => {
+ window.setSamuraiPvpMode(true);
+ startGame();
+};
 function jump() {
  if (!running || jumpsUsed >= 2) return;
 
@@ -526,10 +644,14 @@ function powerStrike() {
  flashScreen();
  shakeScreen();
 
- const hit = damageEnemy(65, true, 25);
-
- if (!hit) {
-  attackHit = false;
+ if (samuraiPvpMode) {
+  attackHit = true;
+  if (window.F4TPvP && window.F4TPvP.active) {
+   window.F4TPvP.requestAttack("K");
+  }
+ } else {
+  const hit = damageEnemy(65, true, 25);
+  if (!hit) attackHit = false;
  }
 
  updateEnergy();
@@ -541,6 +663,10 @@ function energyBurst() {
 
  energy -= 35;
  burstCooldown = 1200;
+
+ if (samuraiPvpMode && window.F4TPvP && window.F4TPvP.active) {
+  window.F4TPvP.requestAttack("Q");
+ }
 
  const orb = document.createElement("div");
  orb.className = "energy-orb";
@@ -571,9 +697,17 @@ function updateProjectiles(delta) {
 
   p.element.style.left = p.px + "%";
 
+  if (samuraiPvpMode) {
+   if (p.life <= 0 || p.px < -5 || p.px > 105) {
+    p.element.remove();
+    projectiles.splice(i, 1);
+   }
+   continue;
+  }
+
   const distance = Math.abs(p.px - enemyX);
 
-  if (distance < 7 && p.life > 0) {
+  if (!samuraiPvpMode && distance < 7 && p.life > 0) {
    const explosion = document.createElement("div");
    explosion.className = "energy-explosion";
    positionEffect(explosion, enemyX + 2, p.py - 20);
@@ -743,6 +877,11 @@ function updateEnemyAI(frame, delta) {
 function loop(timestamp) {
  if (!running) return;
 
+ if (timestamp - lastTime < 1000 / 60) {
+  requestAnimationFrame(loop);
+  return;
+ }
+
  const rawDelta = Math.min(timestamp - lastTime, 40);
 lastTime = timestamp;
 if (perfectEvadeSlowTimer > 0) {
@@ -792,8 +931,13 @@ const delta = rawDelta * window.getCombatTimeScale();
   attackTimer += delta;
 
   if (attackTimer >= 100 && !attackHit && !powerStrikeActive) {
-   damageEnemy([0,25,35,50][comboIndex] || 25,
-    comboIndex === 3, 19);
+   if (samuraiPvpMode) {
+    attackHit = true;
+    if (window.F4TPvP) window.F4TPvP.requestAttack("J");
+   } else {
+    damageEnemy([0,25,35,50][comboIndex] || 25,
+     comboIndex === 3, 19);
+   }
   }
 
   if (attackTimer >= 280) {
@@ -828,10 +972,10 @@ if (dodgeFill) {
  }
 
  updateProjectiles(delta);
- updateEnemyAI(frame, delta);
+ if (!samuraiPvpMode) updateEnemyAI(frame, delta);
 
  updatePlayer();
- updateEnemy();
+ if (!samuraiPvpMode) updateEnemy();
 
  if (running) requestAnimationFrame(loop);
 }
@@ -877,9 +1021,3 @@ updateEnemy();
 updateEnemyHealth();
 updateEnergy();
 updateCombo();
-
-
-
-
-
-
