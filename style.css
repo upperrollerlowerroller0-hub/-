@@ -400,3 +400,25 @@ html, body {
   transform: scaleX(1.18);
   opacity: 0.95;
 }
+
+@keyframes finSamuraiLegStride {
+  0%, 100% { transform: translateX(-10px) scaleX(0.85); }
+  50% { transform: translateX(10px) scaleX(1.22); }
+}
+
+#player.tekken-walking:not(.tekken-attacking):not(.tekken-guard) {
+  animation: finSamuraiWalk 0.36s ease-in-out infinite !important;
+}
+
+#player.tekken-walking::before {
+  content: "";
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: 2%;
+  height: 10%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(255, 235, 175, 0.7), transparent);
+  animation: finSamuraiLegStride 0.36s ease-in-out infinite;
+  pointer-events: none;
+}
