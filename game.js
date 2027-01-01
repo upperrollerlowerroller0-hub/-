@@ -501,6 +501,7 @@ function flashScreen() {
 
 function startGame() {
  running = true;
+ enemy.style.display = "none";
 
  x = 12; y = 0; velocityY = 0;
  health = 100; score = 0;
