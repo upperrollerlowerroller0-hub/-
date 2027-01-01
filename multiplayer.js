@@ -7,7 +7,7 @@
 
   const state = {
     client: null, me: null, participants: [], roster: [], opponentId: null,
-    hostId: null, isHost: false, sdkReady: false, started: false,
+    hostId: null, isHost: false, sdkReady: false, readySent: false, started: false,
     matchId: null, acceptedMatchId: null, hp: {}, positions: new Map(), lastSend: 0,
     attackAt: new Map(), seenAttacks: new Set(), attackSeq: 0, invulnerableUntil: {}, rematchVotes: new Set(),
     displayMode: "NORMAL", authorizedStart: false, result: false,
@@ -397,6 +397,10 @@
       if (typeof window.Free4Talk !== "function") { status("FREE4TALK SDK NOT FOUND"); return; }
       state.client = window.free4talkClient || window.Free4Talk();
       window.free4talkClient = state.client;
+      if (!state.readySent) {
+        state.readySent = true;
+        state.client.sendReady();
+      }
     } catch (e) { status("SDK CONNECTION ERROR"); console.error("FIN SAMURAI PvP:", e); }
   }
   function tick(now) {
