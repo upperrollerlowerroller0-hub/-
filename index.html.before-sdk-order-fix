@@ -96,7 +96,6 @@
 
 <!-- Free4Talk App Store SDK: load the bridge and announce that the game is ready. -->
 <script src="free4talk.js"></script>
-<script src="multiplayer.js"></script>
 <script>
 (() => {
   try {
@@ -114,6 +113,7 @@
   }
 })();
 </script>
+<script src="multiplayer.js"></script>
 </body>
 </html>
 
