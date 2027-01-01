@@ -119,7 +119,7 @@
     if (!world || !player) return;
     const pRect = player.getBoundingClientRect();
     const wRect = world.getBoundingClientRect();
-    const slash = document.createElement("div");
+    return; const slash = document.createElement("div");
     const color = action === "K" ? "#ff4d2e" : action === "Q" ? "#5ce1ff" : "#ffd24c";
     slash.style.cssText = [
       "position:absolute",
@@ -138,7 +138,7 @@
     ].join(";");
     world.appendChild(slash);
     requestAnimationFrame(() => {
-      slash.style.transform = `rotate(${action === "K" ? 28 : -14}deg) translateX(36px) scaleX(1.15)`;
+      slash.remove(); return;
       slash.style.opacity = "0";
     });
     setTimeout(() => slash.remove(), 230);
@@ -381,3 +381,4 @@
     syncWalkClass();
   });
 })();
+

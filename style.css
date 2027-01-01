@@ -422,3 +422,19 @@ html, body {
   animation: finSamuraiLegStride 0.36s ease-in-out infinite;
   pointer-events: none;
 }
+
+#player.tekken-walking::before {
+  content: none !important;
+  display: none !important;
+  animation: none !important;
+}
+
+#player.tekken-walking:not(.tekken-attacking):not(.tekken-guard) {
+  animation: finSamuraiIdle 1.6s ease-in-out infinite !important;
+}
+
+#player.tekken-walking::before {
+  content: none !important;
+  display: none !important;
+  animation: none !important;
+}
