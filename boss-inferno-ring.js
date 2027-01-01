@@ -1,1 +1,0 @@
-﻿// Disabled: both rings removed
