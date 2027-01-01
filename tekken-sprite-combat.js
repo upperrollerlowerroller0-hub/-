@@ -304,7 +304,7 @@
         state.ready = false;
       }
     };
-    const candidates = ["./samurai-frames.png", "./samurai-frames.jpg"];
+    const candidates = ["./samurai-frames.png", "./samurai-frames.png"];
     let idx = 0;
     sheet.onerror = () => {
       idx++;
@@ -350,4 +350,5 @@
 
   initSheet();
 })();
+
 
