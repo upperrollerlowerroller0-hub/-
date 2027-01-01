@@ -1,4 +1,4 @@
-﻿* {
+* {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
@@ -194,7 +194,8 @@ html, body {
 }
 
 #startButton,
-#restartButton {
+#restartButton,
+#pvpRematchButton {
     padding: 17px 46px;
     border: 1px solid rgba(233,199,122,.8);
     border-radius: 5px;
@@ -209,13 +210,15 @@ html, body {
 }
 
 #startButton:hover,
-#restartButton:hover {
+#restartButton:hover,
+#pvpRematchButton:hover {
     transform: translateY(-3px) scale(1.04);
     box-shadow: 0 0 35px rgba(233,199,122,.4);
 }
 
 #startButton:active,
-#restartButton:active {
+#restartButton:active,
+#pvpRematchButton:active {
     transform: scale(.97);
 }
 
@@ -322,6 +325,7 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
     #startButton,
     #restartButton,
+    #pvpRematchButton,
     #playerHealth {
         transition: none;
     }
