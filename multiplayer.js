@@ -1,4 +1,4 @@
-(() => {
+﻿(() => {
   "use strict";
   const ORIGIN = "https://www.free4talk.com";
   const $ = id => document.getElementById(id);
@@ -16,7 +16,7 @@
   const panel = document.createElement("section");
   panel.id = "f4tPvpPanel";
   panel.innerHTML = `
-    <div class="f4t-pvp-heading">FIN SAMURAI <span id="f4tPvpStatus">CONNECTING…</span></div>
+    <div class="f4t-pvp-heading">FIN SAMURAI <span id="f4tPvpStatus">CONNECTINGâ€¦</span></div>
     <div class="f4t-pvp-versus">
       <div class="f4t-pvp-side"><div class="f4t-pvp-name" id="f4tP1Name">PLAYER 1</div><div class="f4t-pvp-track"><i id="f4tP1Hp"></i></div><small id="f4tP1Value">100 HP</small></div>
       <b>VS</b>
@@ -85,7 +85,7 @@
     const all = participants();
     // Lock the two-player roster for the duration of a live round; late joiners cannot replace either fighter.
     if (state.started && state.roster.length === 2) {
-      status("LIVE 1v1 MATCH · SPECTATORS LOCKED OUT");
+      status("LIVE 1v1 MATCH Â· SPECTATORS LOCKED OUT");
       return;
     }
     const owner = all.find(p => p.role === "OWNER");
@@ -95,11 +95,11 @@
     state.isHost = !!(state.me && state.hostId === state.me.id);
     state.opponentId = state.roster.find(id => id !== (state.me && state.me.id)) || null;
     updateNames();
-    if (all.length > 2) status("1v1 MATCH FULL · OTHERS SPECTATE");
-    else if (state.roster.length !== 2) status("WAITING FOR SECOND PLAYER…");
-    else if (!state.isHost) status("PLAYER FOUND · WAITING FOR HOST");
-    else status("OPPONENT READY · PRESS ENTER THE BATTLE");
-    startButton.disabled = !(state.isHost && state.roster.length === 2 && state.sdkReady && !state.started);
+    if (all.length > 2) status("1v1 MATCH FULL Â· OTHERS SPECTATE");
+    else if (state.roster.length !== 2) status("WAITING FOR SECOND PLAYERâ€¦");
+    else if (!state.isHost) status("PLAYER FOUND Â· WAITING FOR HOST");
+    else status("OPPONENT READY Â· PRESS ENTER THE BATTLE");
+    startButton.disabled = !state.sdkReady || (state.roster.length === 2 && !state.isHost) || state.started;
     startButton.textContent = state.roster.length === 2 ? (state.isHost ? "START 1v1 MATCH" : "WAITING FOR HOST") : "WAITING FOR OPPONENT";
     if (state.started && state.opponentId && state.hp[state.opponentId] === undefined) setHp(state.opponentId, 100);
   }
@@ -122,16 +122,16 @@
         state.authorizedStart = false;
       }
     }
-    status("ROUND START · 3");
-    [2, 1].forEach((n, i) => setTimeout(() => { if (state.started && !state.result) status(`ROUND START · ${n}`); }, (i + 1) * 700));
-    setTimeout(() => { if (state.started && !state.result) status("LIVE MATCH · FIGHT!"); }, 2100);
+    status("ROUND START Â· 3");
+    [2, 1].forEach((n, i) => setTimeout(() => { if (state.started && !state.result) status(`ROUND START Â· ${n}`); }, (i + 1) * 700));
+    setTimeout(() => { if (state.started && !state.result) status("LIVE MATCH Â· FIGHT!"); }, 2100);
     if (state.isHost) sendOpponent({ type: "PVP_START", matchId: state.matchId, roster: state.roster, hp: { ...state.hp } });
   }
   function finish(winnerId, reason = "KNOCKOUT") {
     if (state.result) return;
     state.result = true; state.started = false;
     const winnerName = winnerId === state.me.id ? "YOU WIN!" : "YOU LOSE";
-    const detail = `${winnerId === state.me.id ? "VICTORY" : "DEFEAT"} · ${reason}`;
+    const detail = `${winnerId === state.me.id ? "VICTORY" : "DEFEAT"} Â· ${reason}`;
     status(winnerName);
     if (window.showSamuraiPvpResult) window.showSamuraiPvpResult(winnerName, detail, requestRematch);
   }
@@ -177,7 +177,7 @@
   function requestRematch() {
     if (!state.result || !state.opponentId) return;
     state.rematchVotes.add(state.me.id);
-    status("REMATCH REQUEST SENT · WAITING FOR OPPONENT");
+    status("REMATCH REQUEST SENT Â· WAITING FOR OPPONENT");
     sendOpponent({ type: "PVP_REMATCH", matchId: state.matchId });
     if (state.isHost && state.rematchVotes.has(state.opponentId)) {
       beginMatch(`${state.hostId}-${Date.now()}`);
@@ -243,10 +243,10 @@
   window.addEventListener("message", onParentMessage);
 
   startButton.addEventListener("click", event => {
-    if (!state.sdkReady || state.roster.length !== 2 || !state.isHost || (!state.authorizedStart && state.started)) {
+    if (!state.sdkReady || (state.roster.length === 2 && !state.isHost) || (!state.authorizedStart && state.started)) {
       event.preventDefault(); event.stopImmediatePropagation();
-      if (!state.sdkReady) status("CONNECTING TO FREE4TALK…");
-      else if (state.roster.length !== 2) status("WAITING FOR SECOND PLAYER…");
+      if (!state.sdkReady) status("CONNECTING TO FREE4TALKâ€¦");
+      else if (state.roster.length !== 2) status("WAITING FOR SECOND PLAYERâ€¦");
       else if (!state.isHost) status("WAITING FOR HOST");
       return;
     }
@@ -277,3 +277,4 @@
   init();
   requestAnimationFrame(tick);
 })();
+
