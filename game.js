@@ -11,6 +11,26 @@ const comboDisplay = document.getElementById("comboDisplay");
 
 const keys = {};
 
+const SAMURAI_IDLE_IMAGE = "./samurai-idle.png";
+const SAMURAI_ATTACK_IMAGE = "./samurai-attack-animation.gif";
+
+function playSamuraiSpriteAnimation(sprite, action) {
+ if (!sprite) return;
+
+ if (sprite._samuraiAnimationTimer) {
+  clearTimeout(sprite._samuraiAnimationTimer);
+ }
+
+ sprite.src = SAMURAI_ATTACK_IMAGE + "?play=" + Date.now();
+
+ const duration = action === "J" ? 280 : action === "K" ? 350 : 420;
+
+ sprite._samuraiAnimationTimer = setTimeout(() => {
+  sprite.src = SAMURAI_IDLE_IMAGE;
+  sprite._samuraiAnimationTimer = null;
+ }, duration);
+}
+
 let running = false;
 let samuraiPvpMode = false;
 let remoteSamurai = null;
@@ -213,7 +233,7 @@ function ensureRemoteSamurai() {
 
  remoteSamurai = document.createElement("img");
  remoteSamurai.id = "remoteSamurai";
- remoteSamurai.src = player.src;
+ remoteSamurai.src = SAMURAI_IDLE_IMAGE;
  remoteSamurai.alt = "Opponent Samurai";
  remoteSamurai.draggable = false;
  remoteSamurai.style.cssText =
@@ -236,6 +256,7 @@ window.setSamuraiPvpSpawn = (spawnX, spawnFacing) => {
 window.playSamuraiRemoteAttack = action => {
  if (!samuraiPvpMode || !remoteSamurai || !["J","K","Q"].includes(action)) return;
  const sprite = remoteSamurai;
+ playSamuraiSpriteAnimation(sprite, action);
  const duration = action === "J" ? 180 : action === "K" ? 320 : 420;
  const direction = remoteSamuraiTarget?.facing || -1;
  sprite.animate([
@@ -587,6 +608,7 @@ function attack() {
  attacking = true;
  attackHit = false;
  attackTimer = 0;
+ playSamuraiSpriteAnimation(player, "J");
  attackCooldown = 300;
  comboWindow = 650;
 
@@ -656,6 +678,7 @@ function powerStrike() {
  attacking = true;
  attackHit = false;
  attackTimer = 120;
+ playSamuraiSpriteAnimation(player, "K");
  attackCooldown = 350;
 
  createSlash();
@@ -683,6 +706,7 @@ function energyBurst() {
 
  energy -= 35;
  burstCooldown = 1200;
+ playSamuraiSpriteAnimation(player, "Q");
 
  if (samuraiPvpMode && window.F4TPvP && window.F4TPvP.active) {
   window.F4TPvP.requestAttack("Q");
