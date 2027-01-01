@@ -23,7 +23,7 @@ function playSamuraiSpriteAnimation(sprite, action) {
 
  sprite.src = SAMURAI_ATTACK_IMAGE + "?play=" + Date.now();
 
- const duration = action === "J" ? 280 : action === "K" ? 350 : 420;
+ const duration = 3200;
 
  sprite._samuraiAnimationTimer = setTimeout(() => {
   sprite.src = SAMURAI_IDLE_IMAGE;
