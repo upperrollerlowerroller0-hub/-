@@ -229,7 +229,13 @@
     const damage = action === "J" ? 12 : action === "K" ? 24 : 18;
     state.hp[defenderId] = Math.max(0, state.hp[defenderId] - damage);
     state.invulnerableUntil[defenderId] = now + 360;
-    if (defenderId === selfId && window.applySamuraiPvpKnockback) window.applySamuraiPvpKnockback(Math.sign(dx) * 3.5);
+    if (defenderId === selfId) {
+      if (window.applySamuraiPvpKnockback) window.applySamuraiPvpKnockback(Math.sign(dx) * 3.5);
+      if (window.FinTekkenCombat && window.FinTekkenCombat.playHitReaction) {
+        window.FinTekkenCombat.playHitReaction();
+      }
+      if (window.__finSfx && window.__finSfx.playImpact) window.__finSfx.playImpact();
+    }
     if (defenderId !== selfId) {
       const pos = state.positions.get(defenderId);
       if (pos) pos.x = Math.max(0, Math.min(88, pos.x + Math.sign(dx) * 3.5));
@@ -306,7 +312,13 @@
     }
     if (data.type === "PVP_HIT" && !state.isHost && data.round === state.round && state.roundActive && data.hp && typeof data.hp === "object") {
       for (const id of state.roster) if (validNumber(data.hp[id],0,100)) setHp(id, data.hp[id]);
-      if (data.defenderId === selfId && window.applySamuraiPvpKnockback) window.applySamuraiPvpKnockback(data.knockback || 0);
+      if (data.defenderId === selfId) {
+        if (window.applySamuraiPvpKnockback) window.applySamuraiPvpKnockback(data.knockback || 0);
+        if (window.FinTekkenCombat && window.FinTekkenCombat.playHitReaction) {
+          window.FinTekkenCombat.playHitReaction();
+        }
+        if (window.__finSfx && window.__finSfx.playImpact) window.__finSfx.playImpact();
+      }
       return;
     }
     if (data.type === "PVP_STATE" && !state.isHost && data.round === state.round && state.roundActive && data.hp && typeof data.hp === "object") {

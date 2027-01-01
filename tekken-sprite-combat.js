@@ -104,10 +104,82 @@
 
   function playSequence(action) {
     if (action === "Q") action = "K";
-    if (action !== "J" && action !== "K") return;
+    if (!["J", "K", "hurt"].includes(action)) return;
 
     state.attacking = true;
     setMode(action, true);
+  }
+
+  function playHitReaction() {
+    state.guarding = false;
+    state.attacking = true;
+    setMode("hurt", true);
+  }
+
+  function playSwordClash(intensity = 1) {
+    const remotePlayer = document.getElementById("remoteSamurai");
+    const a = player.getBoundingClientRect();
+    const b = remotePlayer ? remotePlayer.getBoundingClientRect() : a;
+    const x = (a.left + a.width / 2 + b.left + b.width / 2) / 2;
+    const y = (a.top + a.height * 0.42 + b.top + b.height * 0.42) / 2;
+    const scale = Math.max(0.5, Math.min(2, Number(intensity) || 1));
+
+    const burst = document.createElement("div");
+    burst.style.cssText = [
+      "position:fixed",
+      `left:${x}px`,
+      `top:${y}px`,
+      "width:18px",
+      "height:18px",
+      "border-radius:50%",
+      "pointer-events:none",
+      "z-index:99999",
+      "background:radial-gradient(circle,#fff 0%,#ffe98a 20%,#ff9d24 45%,transparent 75%)",
+      "box-shadow:0 0 14px 5px #ffbd45"
+    ].join(";");
+
+    document.body.appendChild(burst);
+    burst.animate([
+      { transform: "translate(-50%,-50%) scale(0.3)", opacity: 1 },
+      { transform: `translate(-50%,-50%) scale(${3 * scale})`, opacity: 0 }
+    ], { duration: 260, easing: "ease-out" }).onfinish = () => burst.remove();
+
+    for (let i = 0; i < 8; i++) {
+      const spark = document.createElement("div");
+      const angle = i * Math.PI / 4;
+      const distance = 35 * scale;
+      spark.style.cssText = [
+        "position:fixed",
+        `left:${x}px`,
+        `top:${y}px`,
+        "width:4px",
+        "height:15px",
+        "border-radius:4px",
+        "background:#fff4b0",
+        "box-shadow:0 0 8px #ff9d24",
+        "pointer-events:none",
+        "z-index:100000"
+      ].join(";");
+      document.body.appendChild(spark);
+      spark.animate([
+        { transform: "translate(-50%,-50%) scale(1)", opacity: 1 },
+        { transform: `translate(calc(-50% + ${Math.cos(angle) * distance}px),calc(-50% + ${Math.sin(angle) * distance}px)) rotate(${i * 45}deg) scale(0.2)`, opacity: 0 }
+      ], { duration: 300, easing: "ease-out" }).onfinish = () => spark.remove();
+    }
+
+    player.animate([
+      { filter: "brightness(1)" },
+      { filter: "brightness(2.2)" },
+      { filter: "brightness(1)" }
+    ], { duration: 180 });
+
+    if (remotePlayer) {
+      remotePlayer.animate([
+        { filter: "brightness(1)" },
+        { filter: "brightness(2.2)" },
+        { filter: "brightness(1)" }
+      ], { duration: 180 });
+    }
   }
 
   function setMovement(moving, sprinting) {
@@ -194,6 +266,12 @@
     setRemoteMode(action, true);
   }
 
+  function playRemoteHitReaction() {
+    remoteState.guarding = false;
+    remoteState.attacking = true;
+    setRemoteMode("hurt", true);
+  }
+
   function setRemoteFacing(facing) {
     if (facing !== -1 && facing !== 1) return;
     remoteState.facing = facing;
@@ -203,9 +281,12 @@
 
   window.FinTekkenCombat = {
     playSequence,
+    playHitReaction,
+    playSwordClash,
     setMovement,
     setGuarding,
     playRemoteSequence,
+    playRemoteHitReaction,
     setRemoteMovement,
     setRemoteFacing,
     tryBlockIncomingAttack: () => false,
