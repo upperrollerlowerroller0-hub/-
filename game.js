@@ -1087,13 +1087,6 @@ document.addEventListener("keydown", event => {
  if (key === "k" && !event.repeat) powerStrike();
  if (key === "q" && !event.repeat) energyBurst();
 
- if (key === "f" && !event.repeat) {
-  if (!document.fullscreenElement) {
-   game.requestFullscreen?.();
-  } else {
-   document.exitFullscreen?.();
-  }
- }
 });
 
 document.addEventListener("keyup", event => {
