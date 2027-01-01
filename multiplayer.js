@@ -168,6 +168,11 @@
     const directionOK = (attacker.facing === 1 && dx > 0) || (attacker.facing === -1 && dx < 0);
     if (!directionOK || Math.abs(dx) > range || Math.abs((attacker.y || 0) - (defender.y || 0)) > (action === "Q" ? 95 : 70)) return;
     if (now < (state.invulnerableUntil[defenderId] || 0)) return;
+    if (defenderId === selfId && window.FinTekkenCombat && window.FinTekkenCombat.tryBlockIncomingAttack(null)) {
+      state.invulnerableUntil[defenderId] = now + 420;
+      sendOpponent({ type: "PVP_CLASH", attackerId, defenderId }, "TCP");
+      return;
+    }
     recordAttack(attackId);
     state.attackAt.set(attackerId, now);
     const damage = action === "J" ? 12 : action === "K" ? 24 : 18;
@@ -232,6 +237,12 @@
     }
     if (data.type === "PVP_ANIM" && !state.isHost && ["J","K","Q"].includes(data.action)) {
       if (window.playSamuraiRemoteAttack) window.playSamuraiRemoteAttack(data.action);
+      return;
+    }
+    if (data.type === "PVP_CLASH") {
+      if (window.FinTekkenCombat && typeof window.FinTekkenCombat.playSwordClash === "function") {
+        window.FinTekkenCombat.playSwordClash(1.25);
+      }
       return;
     }
     if (data.type === "PVP_HIT" && !state.isHost && data.hp && typeof data.hp === "object") {
@@ -330,3 +341,4 @@
   init();
   requestAnimationFrame(tick);
 })();
+
