@@ -438,3 +438,9 @@ html, body {
   display: none !important;
   animation: none !important;
 }
+
+#player,
+#player:not(.tekken-guard),
+#player.tekken-walking:not(.tekken-attacking):not(.tekken-guard) {
+  animation: none !important;
+}
