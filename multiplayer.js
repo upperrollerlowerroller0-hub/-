@@ -114,11 +114,11 @@
     window.setSamuraiPvpMode && window.setSamuraiPvpMode(true);
     setHp(state.roster[0], 100); setHp(state.roster[1], 100);
     if (document.getElementById("message").style.display !== "none") {
-      if (document.getElementById("pvpRematchButton") && typeof window.restartSamuraiGame === "function") {
+      if (typeof window.restartSamuraiGame === "function") {
         window.restartSamuraiGame();
       } else {
         state.authorizedStart = true;
-        startButton.click();
+        if (startButton && startButton.isConnected) startButton.click();
         state.authorizedStart = false;
       }
     }
@@ -247,6 +247,24 @@
     else if (msg.cmd === "MESSAGE") handlePayload(msg.from, msg.data);
   }
   window.addEventListener("message", onParentMessage);
+
+  const message = $("message");
+  if (message) {
+    message.addEventListener("click", event => {
+      const restart = event.target.closest && event.target.closest("#restartButton");
+      if (!restart || state.roster.length !== 2) return;
+
+      event.preventDefault();
+      event.stopImmediatePropagation();
+
+      if (!state.sdkReady || !state.isHost) {
+        status("WAITING FOR HOST");
+        return;
+      }
+
+      if (!state.started) beginMatch();
+    }, true);
+  }
 
   startButton.addEventListener("click", event => {
     if ((state.roster.length === 2 && (!state.sdkReady || !state.isHost)) || (!state.authorizedStart && state.started)) {
