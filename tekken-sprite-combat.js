@@ -353,3 +353,31 @@
 
 
 
+
+(() => {
+  const walkKeys = new Set(["KeyA", "KeyD", "ArrowLeft", "ArrowRight"]);
+  const activeWalkKeys = new Set();
+
+  const syncWalkClass = () => {
+    const player = document.getElementById("player");
+    if (!player) return;
+    player.classList.toggle("tekken-walking", activeWalkKeys.size > 0);
+  };
+
+  window.addEventListener("keydown", (event) => {
+    if (!walkKeys.has(event.code)) return;
+    activeWalkKeys.add(event.code);
+    syncWalkClass();
+  });
+
+  window.addEventListener("keyup", (event) => {
+    if (!walkKeys.has(event.code)) return;
+    activeWalkKeys.delete(event.code);
+    syncWalkClass();
+  });
+
+  window.addEventListener("blur", () => {
+    activeWalkKeys.clear();
+    syncWalkClass();
+  });
+})();
