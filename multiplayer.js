@@ -113,14 +113,13 @@
     state.attackAt.clear(); state.seenAttacks.clear(); state.invulnerableUntil = {};
     window.setSamuraiPvpMode && window.setSamuraiPvpMode(true);
     setHp(state.roster[0], 100); setHp(state.roster[1], 100);
-    if (document.getElementById("message").style.display !== "none") {
-      if (typeof window.restartSamuraiGame === "function") {
-        window.restartSamuraiGame();
-      } else {
-        state.authorizedStart = true;
-        if (startButton && startButton.isConnected) startButton.click();
-        state.authorizedStart = false;
-      }
+    if (typeof window.restartSamuraiGame === "function") {
+      window.restartSamuraiGame();
+    } else {
+      console.error("PvP game restart function is unavailable.");
+    }
+    if (typeof window.setSamuraiPvpSpawn === "function") {
+      window.setSamuraiPvpSpawn(state.isHost ? 12 : 75, state.isHost ? 1 : -1);
     }
     status("ROUND START Â· 3");
     [2, 1].forEach((n, i) => setTimeout(() => { if (state.started && !state.result) status(`ROUND START Â· ${n}`); }, (i + 1) * 700));

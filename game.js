@@ -217,7 +217,7 @@ function ensureRemoteSamurai() {
  remoteSamurai.alt = "Opponent Samurai";
  remoteSamurai.draggable = false;
  remoteSamurai.style.cssText =
-  "position:absolute;width:clamp(120px,17vw,230px);height:auto;left:75%;bottom:9%;z-index:5;pointer-events:none;transform:scaleX(-1);";
+  "position:absolute;width:clamp(120px,17vw,230px);height:auto;left:75%;bottom:9%;z-index:7;pointer-events:none;transform:scaleX(-1);";
  world.appendChild(remoteSamurai);
  return remoteSamurai;
 }
@@ -225,6 +225,13 @@ function ensureRemoteSamurai() {
 window.getSamuraiLocalState = () => ({
  x, y, facing
 });
+
+window.setSamuraiPvpSpawn = (spawnX, spawnFacing) => {
+ if (!Number.isFinite(spawnX) || ![-1,1].includes(spawnFacing)) return;
+ x = Math.max(0, Math.min(88, spawnX));
+ facing = spawnFacing;
+ updatePlayer();
+};
 
 window.setSamuraiRemoteState = (rx, ry, rf) => {
  if (!samuraiPvpMode || !Number.isFinite(rx) ||
