@@ -240,7 +240,7 @@
       Q: { start: 30, end: TOTAL_FRAMES - 1, duration: 480 }
     };
     const cfg = ranges[action] || ranges.J;
-    const startedAt = performance.now();
+    player.classList.add("tekken-attacking"); const startedAt = performance.now();
 
     playSwordSwing(action);
     spawnSlashArc(player, action);
@@ -258,7 +258,7 @@
         requestAnimationFrame(step);
       } else {
         state.activeAnim = null;
-        player.style.transform = "";
+        player.classList.remove("tekken-attacking"); player.style.transform = "";
         player.style.filter = state.guarding ? "drop-shadow(0 0 14px rgba(90,220,255,0.95))" : "";
         if (state.frames[0]) player.src = state.frames[0];
         else player.src = "./samurai-idle.png";
@@ -278,9 +278,9 @@
       player.style.filter = "drop-shadow(0 0 14px rgba(90,220,255,0.95))";
       player.style.transform = "translate3d(-10px, 0, 0) skewX(8deg)";
     } else {
-      player.classList.remove("tekken-guard");
+      player.classList.remove("tekken-guard", "tekken-attacking");
       player.style.filter = "";
-      player.style.transform = "";
+      player.classList.remove("tekken-attacking"); player.style.transform = "";
     }
   }
 
@@ -350,5 +350,6 @@
 
   initSheet();
 })();
+
 
 
