@@ -170,7 +170,10 @@
   function requestAttack(action) {
     if (!state.started || state.result || !state.opponentId) return;
     const attackId = `${state.me.id}-${Date.now()}-${++state.attackSeq}`;
-    if (state.isHost) hostApplyAttack(state.me.id, action, attackId);
+    if (state.isHost) {
+      sendOpponent({ type:"PVP_ANIM", action }, "TCP");
+      hostApplyAttack(state.me.id, action, attackId);
+    }
     else sendOpponent({ type: "PVP_ATTACK", action, attackId }, "TCP");
   }
   function requestRematch() {
@@ -200,7 +203,15 @@
       beginMatch(data.matchId);
       return;
     }
-    if (data.type === "PVP_ATTACK" && state.isHost) { hostApplyAttack(from, data.action, data.attackId); return; }
+    if (data.type === "PVP_ATTACK" && state.isHost) {
+      if (window.playSamuraiRemoteAttack) window.playSamuraiRemoteAttack(data.action);
+      hostApplyAttack(from, data.action, data.attackId);
+      return;
+    }
+    if (data.type === "PVP_ANIM" && !state.isHost && ["J","K","Q"].includes(data.action)) {
+      if (window.playSamuraiRemoteAttack) window.playSamuraiRemoteAttack(data.action);
+      return;
+    }
     if (data.type === "PVP_HIT" && !state.isHost && data.hp && typeof data.hp === "object") {
       for (const id of state.roster) if (validNumber(data.hp[id],0,100)) setHp(id, data.hp[id]);
       if (data.defenderId === state.me.id && window.applySamuraiPvpKnockback) window.applySamuraiPvpKnockback(data.knockback || 0);

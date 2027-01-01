@@ -233,6 +233,19 @@ window.setSamuraiPvpSpawn = (spawnX, spawnFacing) => {
  updatePlayer();
 };
 
+window.playSamuraiRemoteAttack = action => {
+ if (!samuraiPvpMode || !remoteSamurai || !["J","K","Q"].includes(action)) return;
+ const sprite = remoteSamurai;
+ const duration = action === "J" ? 180 : action === "K" ? 320 : 420;
+ const direction = remoteSamuraiTarget?.facing || -1;
+ sprite.animate([
+  { transform: `translateX(0) scaleX(${direction})` },
+  { transform: `translateX(${direction * -18}px) scaleX(${direction})`, offset: 0.35 },
+  { transform: `translateX(${direction * 5}px) scaleX(${direction})`, offset: 0.65 },
+  { transform: `translateX(0) scaleX(${direction})` }
+ ], { duration, easing: "ease-out" });
+};
+
 window.setSamuraiRemoteState = (rx, ry, rf) => {
  if (!samuraiPvpMode || !Number.isFinite(rx) ||
      !Number.isFinite(ry) || ![-1,1].includes(rf)) return;
