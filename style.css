@@ -520,3 +520,100 @@ html, body {
     }
 }
 
+
+/* FINAL RESPONSIVE OVERRIDE - Desktop, Tablet, Mobile & Free4Talk */
+html, body {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+#game {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+#background {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background-position: center center;
+    background-size: cover;
+}
+
+#hud {
+    max-width: 100%;
+    flex-wrap: wrap;
+}
+
+#controls {
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 900px) {
+    #message {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    #message h1 {
+        font-size: clamp(24px, 6vw, 48px);
+    }
+
+    #message p {
+        font-size: clamp(9px, 2vw, 13px);
+    }
+}
+
+@media (max-width: 480px) {
+    #hud {
+        padding: 7px;
+        gap: 5px;
+    }
+
+    #controls {
+        gap: 4px;
+        padding: 5px 3px;
+    }
+
+    #controls span {
+        padding: 4px;
+        font-size: 8px;
+    }
+
+    #message {
+        padding-bottom: 85px;
+    }
+
+    #startButton {
+        max-width: 95%;
+        padding: 12px 18px;
+    }
+}
+
+@media (max-height: 450px) {
+    #message {
+        overflow-y: auto;
+        justify-content: flex-start;
+        padding-top: 6px;
+        padding-bottom: 75px;
+    }
+
+    #message h1 {
+        font-size: clamp(20px, 5vh, 34px);
+    }
+
+    #controls {
+        max-height: 35%;
+        overflow-y: auto;
+    }
+}
