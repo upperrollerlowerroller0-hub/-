@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   "use strict";
   const ORIGIN = "https://www.free4talk.com";
   const $ = id => document.getElementById(id);
@@ -177,9 +177,34 @@
     const selfId = myId();
     const spectators = all.filter(p => !state.roster.includes(p.id));
     state.spectatorIds = spectators.map(p => p.id);
-
-    if (lobbyHost) lobbyHost.textContent = hostId ? (hostId === selfId ? "YOU" : hostId) : "Waiting...";
-    if (lobbyGuest) lobbyGuest.textContent = guestId ? (guestId === selfId ? "YOU" : guestId) : "Waiting...";
+    const setLobbyName = (el, id) => {
+      if (!el) return;
+      if (!id) {
+        el.textContent = "Waiting...";
+        return;
+      }
+      if (state.client && typeof state.client.createClientIframe === "function") {
+        try {
+          const frame = state.client.createClientIframe("name", id, {
+            fontSize: "12px",
+            fontWeight: "bold",
+            color: "#f5d58f",
+            width: "150px",
+            height: "18px"
+          });
+          frame.className = "f4t-pvp-profile";
+          frame.style.cssText = "display:inline-block;width:150px;height:18px;border:0;background:transparent;pointer-events:none;vertical-align:middle";
+          el.replaceChildren(frame);
+        } catch (error) {
+          el.textContent = "Connecting...";
+          console.error("Free4Talk lobby name iframe:", error);
+        }
+      } else {
+        el.textContent = "Connecting...";
+      }
+    };
+    setLobbyName(lobbyHost, hostId);
+    setLobbyName(lobbyGuest, guestId);
     if (lobbySpectators) lobbySpectators.textContent = String(spectators.length);
 
     if (lobbyHostReady) lobbyHostReady.textContent = hostId && state.readyVotes.has(hostId) ? "READY" : "NOT READY";
@@ -708,7 +733,19 @@
     } else if (msg.cmd === "READY") { state.sdkReady = true; chooseRoster(); }
     else if (msg.cmd === "MESSAGE") handlePayload(msg.from, msg.data);
   }
-  window.addEventListener("message", onParentMessage);
+  const handleSdkEvent = (cmd, event) => {
+    const detail = event.detail || {};
+    onParentMessage({
+      source: window.parent,
+      origin: ORIGIN,
+      data: { cmd, from: detail.from, data: detail.data }
+    });
+  };
+  window.addEventListener("free4talk:me", event => handleSdkEvent("ME", event));
+  window.addEventListener("free4talk:participant-list", event => handleSdkEvent("PARTICIPANT_LIST", event));
+  window.addEventListener("free4talk:display-mode", event => handleSdkEvent("DISPLAY_MODE", event));
+  window.addEventListener("free4talk:ready", event => handleSdkEvent("READY", event));
+  window.addEventListener("free4talk:message", event => handleSdkEvent("MESSAGE", event));
 
   const message = $("message");
   if (message) {
