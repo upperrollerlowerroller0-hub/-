@@ -2,6 +2,9 @@
   "use strict";
 
   const root = "./samurai-animations-clean/";
+  const blueRoot = "./samurai-guest-blue-preview/";
+  let localIsBlue = false;
+  let remoteIsBlue = true;
   const player = document.getElementById("player");
   if (!player) return;
 
@@ -39,15 +42,20 @@
   };
 
   const paths = {};
+  const bluePaths = {};
 
   Object.keys(frames).forEach(name => {
     paths[name] = [];
+    bluePaths[name] = [];
     for (let i = 1; i <= frames[name]; i++) {
       const prefix = name;
       const src = root + prefix + "-" + String(i).padStart(2, "0") + ".png";
       paths[name].push(src);
+      bluePaths[name].push(blueRoot + prefix + "-" + String(i).padStart(2, "0") + ".png");
       const preload = new Image();
       preload.src = src;
+      const bluePreload = new Image();
+      bluePreload.src = bluePaths[name][i - 1];
     }
   });
 
@@ -64,13 +72,13 @@
       state.mode = mode;
       state.index = 0;
       state.lastTime = 0;
-      player.src = paths[mode][0];
+      player.src = (localIsBlue ? bluePaths : paths)[mode][0];
     }
   }
 
   function render(now) {
     const mode = state.mode;
-    const list = paths[mode];
+    const list = (localIsBlue ? bluePaths : paths)[mode];
     if (!list || !list.length) return;
 
     const interval =
@@ -210,13 +218,13 @@
       remoteState.index = 0;
       remoteState.lastTime = 0;
       const remotePlayer = document.getElementById("remoteSamurai");
-      if (remotePlayer) remotePlayer.src = paths[mode][0];
+      if (remotePlayer) remotePlayer.src = (remoteIsBlue ? bluePaths : paths)[mode][0];
     }
   }
 
   function renderRemote(now) {
     const remotePlayer = document.getElementById("remoteSamurai");
-    const list = paths[remoteState.mode];
+    const list = (remoteIsBlue ? bluePaths : paths)[remoteState.mode];
 
     if (remotePlayer && list && list.length) {
       const mode = remoteState.mode;
@@ -243,7 +251,7 @@
           }
         }
 
-        remotePlayer.src = paths[remoteState.mode][remoteState.index];
+        remotePlayer.src = list[remoteState.index];
       }
     }
 
@@ -279,12 +287,27 @@
     if (remotePlayer) remotePlayer.style.transform = `scaleX(${facing})`;
   }
 
+  function setPvpColors(isHost) {
+    localIsBlue = !isHost;
+    remoteIsBlue = !!isHost;
+
+    const localFrames = localIsBlue ? bluePaths : paths;
+    const remoteFrames = remoteIsBlue ? bluePaths : paths;
+
+    if (localFrames[state.mode]) player.src = localFrames[state.mode][state.index];
+    const remotePlayer = document.getElementById("remoteSamurai");
+    if (remotePlayer && remoteFrames[remoteState.mode]) {
+      remotePlayer.src = remoteFrames[remoteState.mode][remoteState.index];
+    }
+  }
+
   window.FinTekkenCombat = {
     playSequence,
     playHitReaction,
     playSwordClash,
     setMovement,
     setGuarding,
+    setPvpColors,
     playRemoteSequence,
     playRemoteHitReaction,
     setRemoteMovement,

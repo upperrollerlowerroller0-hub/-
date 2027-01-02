@@ -51,16 +51,93 @@
     @media(max-width:560px){#f4tPvpPanel{top:72px;padding:7px 9px}.f4t-pvp-versus{grid-template-columns:1fr 30px 1fr;gap:6px}.f4t-pvp-name{font-size:9px}}
   `;
   css.textContent += `
-    #f4tLobby{position:relative;z-index:60;width:min(440px,90vw);margin:14px auto 0;padding:12px;background:#080d19ed;border:1px solid #cba45d;border-radius:10px;color:#fff;font-family:Arial,sans-serif;pointer-events:auto}
-    .f4t-lobby-title{font-size:12px;font-weight:900;letter-spacing:2px;color:#f5d58f;margin-bottom:10px}
-    .f4t-lobby-slots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .f4t-lobby-slot{display:flex;flex-direction:column;gap:5px;padding:9px;background:#172235;border:1px solid #52627a;border-radius:7px;text-align:left}
-    .f4t-lobby-slot b{font-size:9px;color:#f5d58f}.f4t-lobby-slot span{font-size:12px;overflow-wrap:anywhere}.f4t-lobby-slot small{font-size:9px;color:#ffbd69}
-    .f4t-lobby-watch{font-size:10px;margin:10px 0;color:#9ceaff}
-    #f4tLobbyReady{padding:9px 18px;border:1px solid #f5d58f;border-radius:6px;background:#263c55;color:#fff;font-weight:900;cursor:pointer}
-    #f4tLobbyReady:disabled{opacity:.45;cursor:not-allowed}
-    #f4tLobbyHint{font-size:10px;color:#c9d7e8;margin-top:8px}
+    #f4tLobby{
+      position:relative;z-index:60;width:min(480px,92vw);
+      margin:16px auto 0;padding:20px;
+      background:linear-gradient(145deg,#101a2b 0%,#080d18 55%,#17243a 100%);
+      border:1px solid #b9954b;border-radius:16px;
+      box-shadow:0 12px 40px #000b,0 0 22px #d5a94322,inset 0 1px 0 #ffffff18;
+      color:#fff;font-family:Arial,sans-serif;pointer-events:auto;
+      overflow:hidden;
+    }
+    #f4tLobby:before{
+      content:"";position:absolute;top:0;left:12%;width:76%;height:2px;
+      background:linear-gradient(90deg,transparent,#ffe6a0,#d49b36,transparent);
+      box-shadow:0 0 14px #ffd36b;
+    }
+    .f4t-lobby-title{
+      text-align:center;font-size:15px;font-weight:1000;
+      letter-spacing:3px;color:#ffe0a0;margin-bottom:18px;
+      text-shadow:0 0 14px #e5ae4b55;
+    }
+    .f4t-lobby-slots{
+      display:grid;grid-template-columns:1fr 1fr;gap:12px;
+    }
+    .f4t-lobby-slot{
+      position:relative;display:flex;flex-direction:column;gap:9px;
+      min-width:0;padding:15px 11px;
+      background:linear-gradient(150deg,#263750,#111c2e 75%);
+      border:1px solid #647b99;border-radius:12px;text-align:center;
+      box-shadow:inset 0 1px 0 #ffffff12,0 5px 14px #0005;
+      transition:transform .2s,border-color .2s,box-shadow .2s;
+    }
+    .f4t-lobby-slot:first-child{border-top:2px solid #e7bd68}
+    .f4t-lobby-slot:last-child{border-top:2px solid #57d9ff}
+    .f4t-lobby-slot b{
+      font-size:10px;color:#f7d58d;font-weight:900;
+      letter-spacing:1.5px;
+    }
+    .f4t-lobby-slot:last-child b{color:#8ceaff}
+    .f4t-lobby-slot span{
+      display:block;font-size:13px;font-weight:800;color:#fff;
+      overflow-wrap:anywhere;text-shadow:0 2px 5px #000;
+    }
+    .f4t-lobby-slot small{
+      display:inline-block;align-self:center;padding:5px 10px;
+      border:1px solid #9d713d;border-radius:20px;
+      background:#35291c;color:#ffc66e;font-size:9px;
+      font-weight:900;letter-spacing:1.2px;
+    }
+    .f4t-lobby-watch{
+      display:block;text-align:center;font-size:11px;font-weight:900;
+      letter-spacing:1.5px;margin:17px 0 14px;padding:10px;
+      color:#8deaff;background:#102a3a;border:1px solid #28647c;
+      border-radius:9px;text-shadow:0 0 10px #36cfff55;
+    }
+    #f4tLobbySpectators{color:#fff;font-size:14px}
+    #f4tLobbyReady{
+      display:block;width:100%;min-height:46px;padding:12px 20px;
+      border:1px solid #ffe4a0;border-radius:9px;
+      background:linear-gradient(110deg,#9b6822,#f4cf75 48%,#b17b2e);
+      color:#17100a;font-size:13px;font-weight:1000;
+      letter-spacing:2px;cursor:pointer;
+      box-shadow:0 4px 18px #d99c3c44,inset 0 1px 0 #fff8;
+      transition:transform .18s,filter .18s,box-shadow .18s;
+    }
+    #f4tLobbyReady:hover:not(:disabled){
+      transform:translateY(-2px);filter:brightness(1.13);
+      box-shadow:0 7px 24px #f4c45b77,0 0 16px #ffe19a55;
+    }
+    #f4tLobbyReady:active:not(:disabled){transform:translateY(1px)}
+    #f4tLobbyReady:disabled{
+      opacity:.48;filter:grayscale(.65);cursor:not-allowed;
+      box-shadow:none;
+    }
+    #f4tLobbyHint{
+      text-align:center;font-size:11px;line-height:1.6;
+      color:#c5d5e8;margin-top:13px;padding:9px 8px;
+      background:#ffffff08;border:1px solid #ffffff12;
+      border-radius:8px;
+    }
     #f4tLobby.f4t-lobby-hidden{display:none}
+    @media(max-width:560px){
+      #f4tLobby{width:min(480px,94vw);padding:15px;margin-top:12px}
+      .f4t-lobby-title{font-size:12px;letter-spacing:2px}
+      .f4t-lobby-slots{gap:8px}
+      .f4t-lobby-slot{padding:12px 6px;gap:8px}
+      .f4t-lobby-slot span{font-size:11px}
+      #f4tLobbyReady{min-height:44px}
+    }
   `;
   document.head.appendChild(css);
   const statusEl = $("f4tPvpStatus");
@@ -206,7 +283,7 @@
     const all = participants();
     const selfId = myId();
 
-    if (state.started && state.roster.length === 2) {
+    if ((state.started || state.result) && state.roster.length === 2) {
       state.spectatorIds = all.filter(p => !state.roster.includes(p.id)).map(p => p.id);
       updateLobby();
       status("LIVE MATCH - SPECTATORS CAN WATCH");
@@ -255,6 +332,7 @@
     state.attackAt.clear(); state.seenAttacks.clear(); state.invulnerableUntil = {};
     updateRoundDisplay();
     window.setSamuraiPvpMode && window.setSamuraiPvpMode(true);
+    if (window.FinTekkenCombat && window.FinTekkenCombat.setPvpColors) window.FinTekkenCombat.setPvpColors(state.isHost);
     setHp(state.roster[0], 100); setHp(state.roster[1], 100);
     if (typeof window.restartSamuraiGame === "function") {
       window.restartSamuraiGame();
@@ -432,7 +510,17 @@
         [state.roster[1]]: data.scores[state.roster[1]]
       };
       updateNames();
-      startRound(data.round);
+      if (data.result === true) {
+        state.started = false;
+        state.roundActive = false;
+        state.result = true;
+        state.authorizedStart = false;
+        if (state.isSpectator && window.setSamuraiSpectatorMode) {
+          window.setSamuraiSpectatorMode(true);
+        }
+      } else {
+        startRound(data.round);
+      }
       if (data.hp && typeof data.hp === "object") {
         for (const id of state.roster) {
           if (validNumber(data.hp[id], 0, 100)) setHp(id, data.hp[id]);
