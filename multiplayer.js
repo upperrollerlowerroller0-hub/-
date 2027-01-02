@@ -6,7 +6,7 @@
   if (!game || !world || !startButton) return;
 
   const state = {
-    isSpectator: false,
+    isSpectator: false, watchMode: false,
     client: null, me: null, participants: [], roster: [], opponentId: null,
     readyVotes: new Set(), localReady: false, spectatorIds: [],
     hostId: null, isHost: false, sdkReady: false, readySent: false, started: false,
@@ -37,6 +37,7 @@
     </div>
     <div class="f4t-lobby-watch">WATCHING: <span id="f4tLobbySpectators">0</span> SPECTATORS</div>
     <button type="button" id="f4tLobbyReady">READY UP</button>
+    <button type="button" id="f4tLobbyWatch" style="display:none">WATCH MATCH</button>
     <div id="f4tLobbyHint">Waiting for players...</div>`;
   const lobbyRoot = $("message");
   if (lobbyRoot) lobbyRoot.appendChild(lobby);
@@ -123,6 +124,13 @@
       opacity:.48;filter:grayscale(.65);cursor:not-allowed;
       box-shadow:none;
     }
+    #f4tLobbyWatch{
+      display:block;width:100%;min-height:46px;margin-top:10px;padding:12px 20px;
+      border:1px solid #8ceaff;border-radius:9px;
+      background:linear-gradient(110deg,#123b58,#1689b8 48%,#15506d);
+      color:#fff;font-size:13px;font-weight:1000;cursor:pointer;
+    }
+    #f4tLobbyWatch:disabled{opacity:.45;cursor:not-allowed}
     #f4tLobbyHint{
       text-align:center;font-size:11px;line-height:1.6;
       color:#c5d5e8;margin-top:13px;padding:9px 8px;
@@ -153,6 +161,7 @@
   const lobbyGuestReady = $("f4tLobbyGuestReady");
   const lobbySpectators = $("f4tLobbySpectators");
   const lobbyReadyButton = $("f4tLobbyReady");
+  const lobbyWatchButton = $("f4tLobbyWatch");
   const lobbyHint = $("f4tLobbyHint");
 
   function sendAll(data, protocol = "TCP") {
@@ -181,6 +190,12 @@
       lobbyReadyButton.disabled = !state.sdkReady || state.roster.length !== 2 || state.started || !state.roster.includes(myId());
       lobbyReadyButton.textContent = state.localReady ? "CANCEL READY" : "READY UP";
     }
+    if (lobbyReadyButton) lobbyReadyButton.style.display = state.isSpectator ? "none" : "block";
+    if (lobbyWatchButton) {
+      lobbyWatchButton.style.display = state.isSpectator ? "block" : "none";
+      lobbyWatchButton.disabled = !state.started || !state.roundActive;
+    }
+    lobby.classList.toggle("f4t-lobby-hidden", state.started && (!state.isSpectator || state.watchMode));
     if (lobbyHint) {
       lobbyHint.textContent = state.roster.length !== 2
         ? "Waiting for the second player..."
@@ -216,6 +231,12 @@
   }
 
   if (lobbyReadyButton) lobbyReadyButton.addEventListener("click", toggleReady);
+  if (lobbyWatchButton) lobbyWatchButton.addEventListener("click", () => {
+    if (!state.isSpectator || !state.started || !state.roundActive) return;
+    state.watchMode = true;
+    updateLobby();
+    status("WATCHING LIVE MATCH");
+  });
   function updateRoundDisplay() {
     const ids = state.roster;
     roundEl.textContent = `ROUND ${state.round || 1} / 5`;
@@ -327,6 +348,8 @@
     state.started = true;
     state.result = false;
     state.authorizedStart = true;
+    state.watchMode = false;
+    updateLobby();
     state.hp = { [state.roster[0]]: 100, [state.roster[1]]: 100 };
     state.positions.clear();
     state.attackAt.clear(); state.seenAttacks.clear(); state.invulnerableUntil = {};
@@ -389,6 +412,8 @@
   function finish(winnerId, reason = "KNOCKOUT") {
     if (state.result) return;
     state.result = true; state.started = false; state.roundActive = false; state.authorizedStart = false;
+    state.watchMode = false;
+    updateLobby();
     const selfId = myId();
     const won = Boolean(selfId && winnerId === selfId);
     const winnerName = won ? "YOU WIN!" : "YOU LOSE";
