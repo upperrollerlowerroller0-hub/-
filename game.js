@@ -41,6 +41,7 @@ function playLocalSamuraiAction(action) {
 }
 let running = false;
 let samuraiPvpMode = false;
+let spectatorMode = false;
 let remoteSamurai = null;
 let remoteSamuraiTarget = null;
 let x = 12, y = 0, velocityY = 0;
@@ -260,6 +261,30 @@ window.getSamuraiLocalState = () => {
   sprinting: moving && !!keys["shift"],
   guarding: false
  };
+};
+
+window.setSamuraiSpectatorMode = enabled => {
+ spectatorMode = !!enabled;
+ for (const k in keys) keys[k] = false;
+ attacking = false;
+ attackTimer = 0;
+ powerStrikeActive = false;
+ velocityY = 0;
+ dashTimer = 0;
+ if (spectatorMode) {
+  samuraiPvpMode = true;
+  enemy.style.display = "none";
+  ensureRemoteSamurai();
+ }
+};
+
+window.setSamuraiSpectatorState = (sx, sy, sf, movement = {}) => {
+ if (!spectatorMode || !Number.isFinite(sx) ||
+     !Number.isFinite(sy) || ![-1,1].includes(sf)) return;
+ x = Math.max(0, Math.min(88, sx));
+ y = Math.max(0, Math.min(500, sy));
+ facing = sf;
+ updatePlayer();
 };
 
 window.setSamuraiPvpSpawn = (spawnX, spawnFacing) => {
@@ -981,6 +1006,7 @@ const delta = rawDelta * window.getCombatTimeScale();
 
  const frame = delta / 16.67;
 
+ if (!spectatorMode) {
  if (keys["arrowright"] || keys["d"]) {
   if (dashTimer <= 0) x += (keys['shift'] ? speed * 1.65 : speed) * frame;
   facing = 1;
@@ -1016,6 +1042,13 @@ const delta = rawDelta * window.getCombatTimeScale();
  }
 
  wasAirborne = y > 0 || velocityY > 0;
+ } else {
+  for (const k in keys) keys[k] = false;
+  attacking = false;
+  powerStrikeActive = false;
+  velocityY = 0;
+  dashTimer = 0;
+ }
 
  if (attacking) {
   attackTimer += delta;
@@ -1077,6 +1110,11 @@ document.addEventListener("keydown", event => {
   event.preventDefault();
  }
 
+ if (spectatorMode) {
+  event.preventDefault();
+  return;
+ }
+
  keys[key] = true;
 
  if (!running) return;
@@ -1090,6 +1128,7 @@ document.addEventListener("keydown", event => {
 });
 
 document.addEventListener("keyup", event => {
+ if (spectatorMode) return;
  keys[event.key.toLowerCase()] = false;
 });
 

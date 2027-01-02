@@ -6,7 +6,9 @@
   if (!game || !world || !startButton) return;
 
   const state = {
+    isSpectator: false,
     client: null, me: null, participants: [], roster: [], opponentId: null,
+    readyVotes: new Set(), localReady: false, spectatorIds: [],
     hostId: null, isHost: false, sdkReady: false, readySent: false, started: false,
     matchId: null, acceptedMatchId: null, hp: {}, positions: new Map(), lastSend: 0,
     attackAt: new Map(), seenAttacks: new Set(), attackSeq: 0, invulnerableUntil: {}, rematchVotes: new Set(),
@@ -24,6 +26,20 @@
       <div class="f4t-pvp-side"><div class="f4t-pvp-name" id="f4tP2Name">PLAYER 2</div><div class="f4t-pvp-track"><i id="f4tP2Hp"></i></div><small id="f4tP2Value">100 HP</small></div>
     </div>`;
   game.appendChild(panel);
+
+  const lobby = document.createElement("section");
+  lobby.id = "f4tLobby";
+  lobby.innerHTML = `
+    <div class="f4t-lobby-title">FIN SAMURAI - MATCH LOBBY</div>
+    <div class="f4t-lobby-slots">
+      <div class="f4t-lobby-slot"><b>PLAYER 1 ? HOST</b><span id="f4tLobbyHost">Waiting...</span><small id="f4tLobbyHostReady">NOT READY</small></div>
+      <div class="f4t-lobby-slot"><b>PLAYER 2 ? GUEST</b><span id="f4tLobbyGuest">Waiting...</span><small id="f4tLobbyGuestReady">NOT READY</small></div>
+    </div>
+    <div class="f4t-lobby-watch">WATCHING: <span id="f4tLobbySpectators">0</span> SPECTATORS</div>
+    <button type="button" id="f4tLobbyReady">READY UP</button>
+    <div id="f4tLobbyHint">Waiting for players...</div>`;
+  const lobbyRoot = $("message");
+  if (lobbyRoot) lobbyRoot.appendChild(lobby);
   const css = document.createElement("style");
   css.textContent = `
     #f4tPvpPanel{position:absolute;z-index:40;top:88px;left:50%;transform:translateX(-50%);width:min(660px,94vw);padding:10px 14px;background:linear-gradient(110deg,#080d19ed,#172235ed,#080d19ed);border:1px solid #cba45d;border-radius:9px;box-shadow:0 5px 25px #0009;color:#fff;font-family:Arial,sans-serif;pointer-events:none}
@@ -34,6 +50,18 @@
     #f4tPvpPanel~#message{z-index:50}
     @media(max-width:560px){#f4tPvpPanel{top:72px;padding:7px 9px}.f4t-pvp-versus{grid-template-columns:1fr 30px 1fr;gap:6px}.f4t-pvp-name{font-size:9px}}
   `;
+  css.textContent += `
+    #f4tLobby{position:relative;z-index:60;width:min(440px,90vw);margin:14px auto 0;padding:12px;background:#080d19ed;border:1px solid #cba45d;border-radius:10px;color:#fff;font-family:Arial,sans-serif;pointer-events:auto}
+    .f4t-lobby-title{font-size:12px;font-weight:900;letter-spacing:2px;color:#f5d58f;margin-bottom:10px}
+    .f4t-lobby-slots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .f4t-lobby-slot{display:flex;flex-direction:column;gap:5px;padding:9px;background:#172235;border:1px solid #52627a;border-radius:7px;text-align:left}
+    .f4t-lobby-slot b{font-size:9px;color:#f5d58f}.f4t-lobby-slot span{font-size:12px;overflow-wrap:anywhere}.f4t-lobby-slot small{font-size:9px;color:#ffbd69}
+    .f4t-lobby-watch{font-size:10px;margin:10px 0;color:#9ceaff}
+    #f4tLobbyReady{padding:9px 18px;border:1px solid #f5d58f;border-radius:6px;background:#263c55;color:#fff;font-weight:900;cursor:pointer}
+    #f4tLobbyReady:disabled{opacity:.45;cursor:not-allowed}
+    #f4tLobbyHint{font-size:10px;color:#c9d7e8;margin-top:8px}
+    #f4tLobby.f4t-lobby-hidden{display:none}
+  `;
   document.head.appendChild(css);
   const statusEl = $("f4tPvpStatus");
   const p1Name = $("f4tP1Name"), p2Name = $("f4tP2Name");
@@ -42,6 +70,75 @@
   const roundEl = $("f4tPvpRound"), scoreEl = $("f4tPvpScore");
 
   function status(text) { statusEl.textContent = text; }
+  const lobbyHost = $("f4tLobbyHost");
+  const lobbyGuest = $("f4tLobbyGuest");
+  const lobbyHostReady = $("f4tLobbyHostReady");
+  const lobbyGuestReady = $("f4tLobbyGuestReady");
+  const lobbySpectators = $("f4tLobbySpectators");
+  const lobbyReadyButton = $("f4tLobbyReady");
+  const lobbyHint = $("f4tLobbyHint");
+
+  function sendAll(data, protocol = "TCP") {
+    const selfId = myId();
+    const ids = participants().map(p => p.id).filter(id => id && id !== selfId);
+    if (ids.length) send(ids, data, protocol);
+  }
+
+  function updateLobby() {
+    const all = participants();
+    const hostId = state.roster[0] || state.hostId;
+    const guestId = state.roster[1];
+    const selfId = myId();
+    const spectators = all.filter(p => !state.roster.includes(p.id));
+    state.spectatorIds = spectators.map(p => p.id);
+
+    if (lobbyHost) lobbyHost.textContent = hostId ? (hostId === selfId ? "YOU" : hostId) : "Waiting...";
+    if (lobbyGuest) lobbyGuest.textContent = guestId ? (guestId === selfId ? "YOU" : guestId) : "Waiting...";
+    if (lobbySpectators) lobbySpectators.textContent = String(spectators.length);
+
+    if (lobbyHostReady) lobbyHostReady.textContent = hostId && state.readyVotes.has(hostId) ? "READY" : "NOT READY";
+    if (lobbyGuestReady) lobbyGuestReady.textContent = guestId && state.readyVotes.has(guestId) ? "READY" : "NOT READY";
+
+    const bothReady = state.roster.length === 2 && state.roster.every(id => state.readyVotes.has(id));
+    if (lobbyReadyButton) {
+      lobbyReadyButton.disabled = !state.sdkReady || state.roster.length !== 2 || state.started || !state.roster.includes(myId());
+      lobbyReadyButton.textContent = state.localReady ? "CANCEL READY" : "READY UP";
+    }
+    if (lobbyHint) {
+      lobbyHint.textContent = state.roster.length !== 2
+        ? "Waiting for the second player..."
+        : bothReady ? "Both players ready. Host can start the battle."
+        : "Both players must press READY UP before the host starts.";
+    }
+    if (startButton) {
+      startButton.disabled = !state.sdkReady || !state.isHost || !bothReady || state.started;
+      startButton.textContent = state.isHost ? "START 1v1 MATCH" : "WAITING FOR HOST";
+    }
+  }
+
+  function publishLobbyState() {
+    if (!state.isHost) return;
+    sendAll({ type: "PVP_LOBBY_STATE", roster: state.roster.slice(), ready: [...state.readyVotes] });
+    updateLobby();
+  }
+
+  function toggleReady() {
+    if (!state.sdkReady || state.roster.length !== 2 || state.started) return;
+    const selfId = myId();
+    if (!selfId || !state.roster.includes(selfId)) return;
+
+    state.localReady = !state.localReady;
+    if (state.isHost) {
+      if (state.localReady) state.readyVotes.add(selfId);
+      else state.readyVotes.delete(selfId);
+      publishLobbyState();
+    } else if (state.hostId) {
+      send(state.hostId, { type: "PVP_READY", ready: state.localReady });
+    }
+    updateLobby();
+  }
+
+  if (lobbyReadyButton) lobbyReadyButton.addEventListener("click", toggleReady);
   function updateRoundDisplay() {
     const ids = state.roster;
     roundEl.textContent = `ROUND ${state.round || 1} / 5`;
@@ -107,24 +204,37 @@
   }
   function chooseRoster() {
     const all = participants();
+    const selfId = myId();
+
     if (state.started && state.roster.length === 2) {
-      status("LIVE 1v1 MATCH - SPECTATORS LOCKED OUT");
+      state.spectatorIds = all.filter(p => !state.roster.includes(p.id)).map(p => p.id);
+      updateLobby();
+      status("LIVE MATCH - SPECTATORS CAN WATCH");
       return;
     }
+
     const owner = all.find(p => p.role === "OWNER");
     const guest = all.filter(p => p.id !== (owner && owner.id)).sort((a,b) => a.id.localeCompare(b.id))[0];
-    state.roster = owner && guest ? [owner.id, guest.id] : [];
+    const nextRoster = owner && guest ? [owner.id, guest.id] : [];
+    const changed = nextRoster.join("|") !== state.roster.join("|");
+
+    if (changed) {
+      state.readyVotes.clear();
+      state.localReady = false;
+    }
+
+    state.roster = nextRoster;
     state.hostId = owner ? owner.id : null;
-    const selfId = myId();
     state.isHost = !!(selfId && state.hostId === selfId);
     state.opponentId = state.roster.find(id => id !== selfId) || null;
+
     updateNames();
-    if (all.length > 2) status("1v1 MATCH FULL - OTHERS SPECTATE");
-    else if (state.roster.length !== 2) status("WAITING FOR SECOND PLAYER...");
-    else if (!state.isHost) status("PLAYER FOUND - WAITING FOR HOST");
-    else status("OPPONENT READY - PRESS ENTER THE BATTLE");
-    startButton.disabled = !state.sdkReady || (state.roster.length === 2 && !state.isHost) || state.started;
-    startButton.textContent = state.roster.length === 2 ? (state.isHost ? "START 1v1 MATCH" : "WAITING FOR HOST") : "WAITING FOR OPPONENT";
+    updateLobby();
+
+    if (state.roster.length !== 2) status("WAITING FOR SECOND PLAYER...");
+    else if (!state.isHost) status("PLAYER FOUND - READY UP");
+    else status("LOBBY READY - WAITING FOR BOTH PLAYERS");
+
     if (state.started && state.opponentId && state.hp[state.opponentId] === undefined) setHp(state.opponentId, 100);
   }
   function matchState() {
@@ -151,22 +261,28 @@
     } else {
       console.error("PvP game restart function is unavailable.");
     }
-    if (typeof window.setSamuraiPvpSpawn === "function") {
-      window.setSamuraiPvpSpawn(state.isHost ? 12 : 75, state.isHost ? 1 : -1);
+    if (state.isSpectator) {
+      if (window.setSamuraiSpectatorMode) window.setSamuraiSpectatorMode(true);
+      if (window.setSamuraiSpectatorState) window.setSamuraiSpectatorState(12, 0, 1);
+      if (window.setSamuraiRemoteState) window.setSamuraiRemoteState(75, 0, -1);
+    } else {
+      if (typeof window.setSamuraiPvpSpawn === "function") {
+        window.setSamuraiPvpSpawn(state.isHost ? 12 : 75, state.isHost ? 1 : -1);
+      }
+      if (window.setSamuraiRemoteState) window.setSamuraiRemoteState(state.isHost ? 75 : 12, 0, state.isHost ? -1 : 1);
     }
-    if (window.setSamuraiRemoteState) window.setSamuraiRemoteState(state.isHost ? 75 : 12, 0, state.isHost ? -1 : 1);
     status(`ROUND ${round} START - 3`);
     [2, 1].forEach((n, i) => setTimeout(() => { if (state.started && state.roundActive && state.round === round) status(`ROUND ${round} START - ${n}`); }, (i + 1) * 700));
     setTimeout(() => { if (state.started && state.roundActive && state.round === round) status(`ROUND ${round} - FIGHT!`); }, 2100);
   }
   function beginMatch(matchId) {
-    if (state.roster.length !== 2) return;
+    if (state.roster.length !== 2 || !state.roster.every(id => state.readyVotes.has(id))) return;
     state.matchId = matchId || `${state.hostId}-${Date.now()}`;
     state.result = false; state.rematchVotes.clear(); state.round = 0;
     state.scores = { [state.roster[0]]: 0, [state.roster[1]]: 0 };
     state.resolvedRounds.clear();
     startRound(1);
-    if (state.isHost) sendOpponent({ type: "PVP_START", matchId: state.matchId, roster: state.roster, round: state.round, scores: { ...state.scores }, hp: { ...state.hp } });
+    if (state.isHost) sendAll({ type: "PVP_START", matchId: state.matchId, roster: state.roster, round: state.round, scores: { ...state.scores }, hp: { ...state.hp } });
   }
   function awardRound(winnerId, reason = "KNOCKOUT") {
     if (!state.isHost || !state.roundActive || !state.roster.includes(winnerId)) return;
@@ -177,7 +293,7 @@
     state.scores[winnerId]++;
     updateRoundDisplay();
     const matchOver = state.scores[winnerId] >= 3 || state.round >= 5;
-    sendOpponent({ type: "PVP_ROUND_RESULT", round: state.round, winnerId, scores: { ...state.scores }, hp: { ...state.hp }, reason, matchOver });
+    sendAll({ type: "PVP_ROUND_RESULT", round: state.round, winnerId, scores: { ...state.scores }, hp: { ...state.hp }, reason, matchOver });
     if (matchOver) {
       finish(winnerId, "MATCH CHAMPION");
       return;
@@ -188,7 +304,7 @@
     setTimeout(() => {
       if (state.isHost && state.started && !state.result && state.matchId === currentMatch && state.round === nextRound - 1) {
         startRound(nextRound);
-        sendOpponent({ type: "PVP_ROUND_START", round: nextRound, scores: { ...state.scores }, hp: { ...state.hp } });
+        sendAll({ type: "PVP_ROUND_START", round: nextRound, scores: { ...state.scores }, hp: { ...state.hp } });
       }
     }, 2500);
   }
@@ -199,10 +315,14 @@
     const won = Boolean(selfId && winnerId === selfId);
     const winnerName = won ? "YOU WIN!" : "YOU LOSE";
     const detail = `${won ? "VICTORY" : "DEFEAT"} - ${reason}`;
+    if (state.isSpectator) {
+      status("MATCH FINISHED - SPECTATING");
+      return;
+    }
     status(winnerName);
     if (window.showSamuraiPvpResult) window.showSamuraiPvpResult(winnerName, detail, requestRematch);
   }
-  function broadcastState() { if (state.isHost && state.opponentId) sendOpponent({ ...matchState() }); }
+  function broadcastState() { if (state.isHost && state.opponentId) sendAll({ ...matchState() }); }
   function hostApplyAttack(attackerId, action, attackId) {
     if (!state.isHost || !state.started || !state.roundActive || state.result || !state.roster.includes(attackerId) || !["J","K","Q"].includes(action) || typeof attackId !== "string" || attackId.length > 100) return;
     if (state.seenAttacks.has(attackId)) return;
@@ -221,7 +341,7 @@
     if (now < (state.invulnerableUntil[defenderId] || 0)) return;
     if (defenderId === selfId && window.FinTekkenCombat && window.FinTekkenCombat.tryBlockIncomingAttack(null)) {
       state.invulnerableUntil[defenderId] = now + 420;
-      sendOpponent({ type: "PVP_CLASH", attackerId, defenderId }, "TCP");
+      sendAll({ type: "PVP_CLASH", attackerId, defenderId }, "TCP");
       return;
     }
     recordAttack(attackId);
@@ -241,17 +361,17 @@
       if (pos) pos.x = Math.max(0, Math.min(88, pos.x + Math.sign(dx) * 3.5));
     }
     setHp(defenderId, state.hp[defenderId]);
-    sendOpponent({ type: "PVP_HIT", attackerId, defenderId, damage, round: state.round, hp: { ...state.hp }, knockback: Math.sign(dx) * 3.5 });
+    sendAll({ type: "PVP_HIT", attackerId, defenderId, damage, round: state.round, hp: { ...state.hp }, knockback: Math.sign(dx) * 3.5 });
     if (state.hp[defenderId] <= 0) {
       awardRound(attackerId);
     } else broadcastState();
   }
   function requestAttack(action) {
     const selfId = myId();
-    if (!state.started || !state.roundActive || state.result || !state.opponentId || !selfId) return;
+    if (state.isSpectator || !state.started || !state.roundActive || state.result || !state.opponentId || !selfId) return;
     const attackId = `${selfId}-${Date.now()}-${++state.attackSeq}`;
     if (state.isHost) {
-      sendOpponent({ type:"PVP_ANIM", action }, "TCP");
+      sendAll({ type:"PVP_ANIM", action }, "TCP");
       hostApplyAttack(selfId, action, attackId);
     } else {
       sendOpponent({ type: "PVP_ATTACK", action, attackId }, "TCP");
@@ -269,7 +389,23 @@
   }
   function handlePayload(from, data) {
     const selfId = myId();
-    if (!data || typeof data !== "object" || data.v !== 1 || data.game !== "FIN_SAMURAI_PVP" || from !== state.opponentId) return;
+    if (!data || typeof data !== "object" || data.v !== 1 || data.game !== "FIN_SAMURAI_PVP") return;
+    if (data.type === "PVP_READY" && state.isHost && state.roster.includes(from) && from !== selfId && typeof data.ready === "boolean") {
+      if (data.ready) state.readyVotes.add(from);
+      else state.readyVotes.delete(from);
+      publishLobbyState();
+      return;
+    }
+    if (data.type === "PVP_LOBBY_STATE" && !state.isHost && from === state.hostId && Array.isArray(data.ready) && Array.isArray(data.roster) && data.roster.length === 2 && data.roster[0] === state.hostId && data.roster[0] !== data.roster[1] && data.roster.every(id => typeof id === "string")) {
+      if (state.isSpectator || (data.roster[0] === state.roster[0] && data.roster[1] === state.roster[1])) {
+        if (state.isSpectator) state.roster = data.roster.slice();
+        state.readyVotes = new Set(data.ready.filter(id => state.roster.includes(id)));
+        state.localReady = state.readyVotes.has(selfId);
+        updateLobby();
+      }
+      return;
+    }
+    if (from !== state.opponentId && !(data.type === "PVP_START" && Array.isArray(data.roster) && data.roster[0] === from)) return;
     if (data.type !== "PVP_START" && data.matchId !== state.matchId) return;
     if (data.type === "PVP_POS") {
       if (!validNumber(data.x,0,88) || !validNumber(data.y,0,500) || ![-1,1].includes(data.facing) || !validMovement(data)) return;
@@ -280,19 +416,63 @@
       if (window.setSamuraiRemoteState) window.setSamuraiRemoteState(pos.x, pos.y, pos.facing, pos);
       return;
     }
-    if (data.type === "PVP_START" && !state.isHost && selfId && typeof data.matchId === "string" && state.acceptedMatchId !== data.matchId && Array.isArray(data.roster) && data.roster.length === 2 && data.roster[0] !== data.roster[1] && data.roster.includes(selfId) && data.roster.includes(from) && data.round === 1 && data.scores && data.scores[data.roster[0]] === 0 && data.scores[data.roster[1]] === 0) {
+    if (data.type === "PVP_START" && !state.isHost && selfId && typeof data.matchId === "string" && state.acceptedMatchId !== data.matchId && Array.isArray(data.roster) && data.roster.length === 2 && data.roster[0] !== data.roster[1] && (data.roster.includes(selfId) || from === data.roster[0]) && data.roster.includes(from) && Number.isInteger(data.round) && data.round >= 1 && data.round <= 5 && data.scores && data.roster.every(id => Number.isInteger(data.scores[id]) && data.scores[id] >= 0 && data.scores[id] <= 3)) {
       state.acceptedMatchId = data.matchId;
       state.matchId = data.matchId;
       state.roster = data.roster.slice();
       state.hostId = from;
       state.isHost = false;
       state.opponentId = from;
+      state.isSpectator = !state.roster.includes(selfId);
       state.result = false;
       state.rematchVotes.clear();
       state.resolvedRounds.clear();
-      state.scores = { [state.roster[0]]: 0, [state.roster[1]]: 0 };
+      state.scores = {
+        [state.roster[0]]: data.scores[state.roster[0]],
+        [state.roster[1]]: data.scores[state.roster[1]]
+      };
       updateNames();
-      startRound(1);
+      startRound(data.round);
+      if (data.hp && typeof data.hp === "object") {
+        for (const id of state.roster) {
+          if (validNumber(data.hp[id], 0, 100)) setHp(id, data.hp[id]);
+        }
+      }
+      state.started = data.started !== false;
+      state.roundActive = data.roundActive !== false;
+      state.result = data.result === true;
+      if (state.isSpectator && state.result) {
+        status("MATCH FINISHED - SPECTATING");
+      } else if (state.isSpectator && !state.roundActive) {
+        status(`ROUND ${state.round} COMPLETE - WAITING`);
+      }
+      if (state.isSpectator && data.positions && typeof data.positions === "object") {
+        const hostId = state.roster[0];
+        const guestId = state.roster[1];
+        const hostPos = data.positions[hostId];
+        const guestPos = data.positions[guestId];
+
+        if (hostPos && validNumber(hostPos.x, 0, 88) &&
+            validNumber(hostPos.y, 0, 500) &&
+            [-1, 1].includes(hostPos.facing) &&
+            validMovement(hostPos) &&
+            window.setSamuraiSpectatorState) {
+          const pos = { ...hostPos, ...remoteMovement(hostPos) };
+          state.positions.set(hostId, pos);
+          window.setSamuraiSpectatorState(pos.x, pos.y, pos.facing, pos);
+        }
+
+        if (guestPos && validNumber(guestPos.x, 0, 88) &&
+            validNumber(guestPos.y, 0, 500) &&
+            [-1, 1].includes(guestPos.facing) &&
+            validMovement(guestPos) &&
+            window.setSamuraiRemoteState) {
+          const pos = { ...guestPos, ...remoteMovement(guestPos) };
+          state.positions.set(guestId, pos);
+          window.setSamuraiRemoteState(pos.x, pos.y, pos.facing, pos);
+        }
+      }
+      updateRoundDisplay();
       return;
     }
     if (data.type === "PVP_ATTACK" && state.isHost) {
@@ -327,11 +507,30 @@
         updateRoundDisplay();
       }
       for (const id of state.roster) if (validNumber(data.hp[id],0,100)) setHp(id, data.hp[id]);
-      const opponentPos = data.positions && data.positions[state.opponentId];
-      if (opponentPos && validNumber(opponentPos.x,0,88) && validNumber(opponentPos.y,0,500) && [-1,1].includes(opponentPos.facing) && validMovement(opponentPos) && window.setSamuraiRemoteState) {
-        const pos = { ...opponentPos, ...remoteMovement(opponentPos) };
-        state.positions.set(state.opponentId, pos);
-        window.setSamuraiRemoteState(pos.x, pos.y, pos.facing, pos);
+      if (state.isSpectator && data.positions) {
+        const hostId = state.roster[0];
+        const guestId = state.roster[1];
+        const hostPos = data.positions[hostId];
+        const guestPos = data.positions[guestId];
+
+        if (hostPos && validNumber(hostPos.x,0,88) && validNumber(hostPos.y,0,500) && [-1,1].includes(hostPos.facing) && validMovement(hostPos) && window.setSamuraiSpectatorState) {
+          const pos = { ...hostPos, ...remoteMovement(hostPos) };
+          state.positions.set(hostId, pos);
+          window.setSamuraiSpectatorState(pos.x, pos.y, pos.facing, pos);
+        }
+
+        if (guestPos && validNumber(guestPos.x,0,88) && validNumber(guestPos.y,0,500) && [-1,1].includes(guestPos.facing) && validMovement(guestPos) && window.setSamuraiRemoteState) {
+          const pos = { ...guestPos, ...remoteMovement(guestPos) };
+          state.positions.set(guestId, pos);
+          window.setSamuraiRemoteState(pos.x, pos.y, pos.facing, pos);
+        }
+      } else {
+        const opponentPos = data.positions && data.positions[state.opponentId];
+        if (opponentPos && validNumber(opponentPos.x,0,88) && validNumber(opponentPos.y,0,500) && [-1,1].includes(opponentPos.facing) && validMovement(opponentPos) && window.setSamuraiRemoteState) {
+          const pos = { ...opponentPos, ...remoteMovement(opponentPos) };
+          state.positions.set(state.opponentId, pos);
+          window.setSamuraiRemoteState(pos.x, pos.y, pos.facing, pos);
+        }
       }
       return;
     }
@@ -371,8 +570,22 @@
       const oldOpponent = state.opponentId;
       state.participants = Array.isArray(msg.data) ? msg.data : [];
       chooseRoster();
+      if (state.isHost && (state.started || state.result) && state.matchId && state.roster.length === 2) {
+        sendAll({
+          type: "PVP_START",
+          matchId: state.matchId,
+          roster: state.roster.slice(),
+          round: state.round,
+          scores: { ...state.scores },
+          hp: { ...state.hp },
+          positions: matchState().positions,
+          started: state.started,
+          roundActive: state.roundActive,
+          result: state.result
+        });
+      }
       if (state.started && oldOpponent && !participants().some(p => p.id === oldOpponent)) {
-        if (state.isHost) { sendOpponent({ type:"PVP_END", winnerId:selfId, reason:"OPPONENT DISCONNECTED", hp:{...state.hp} }); finish(selfId,"OPPONENT DISCONNECTED"); }
+        if (state.isHost) { sendAll({ type:"PVP_END", winnerId:selfId, reason:"OPPONENT DISCONNECTED", hp:{...state.hp} }); finish(selfId,"OPPONENT DISCONNECTED"); }
         else finish(selfId,"HOST DISCONNECTED");
       }
     } else if (msg.cmd === "DISPLAY_MODE") {
@@ -391,8 +604,8 @@
       if (!restart || state.roster.length !== 2) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (!state.sdkReady || !state.isHost) {
-        status("WAITING FOR HOST");
+      if (!state.sdkReady || !state.isHost || !state.roster.every(id => state.readyVotes.has(id))) {
+        status("BOTH PLAYERS MUST READY UP");
         return;
       }
       if (!state.started) beginMatch();
@@ -400,14 +613,15 @@
   }
 
   startButton.addEventListener("click", event => {
-    if ((state.roster.length === 2 && (!state.sdkReady || !state.isHost)) || (!state.authorizedStart && state.started)) {
+    if ((state.roster.length === 2 && (!state.sdkReady || !state.isHost || !state.roster.every(id => state.readyVotes.has(id)))) || (!state.authorizedStart && state.started)) {
       event.preventDefault(); event.stopImmediatePropagation();
       if (!state.sdkReady) status("CONNECTING TO FREE4TALK...");
       else if (state.roster.length !== 2) status("WAITING FOR SECOND PLAYER...");
       else if (!state.isHost) status("WAITING FOR HOST");
+      else status("BOTH PLAYERS MUST READY UP");
       return;
     }
-    if (!state.sdkReady || !state.isHost || state.roster.length !== 2 || state.started) return;
+    if (!state.sdkReady || !state.isHost || state.roster.length !== 2 || !state.roster.every(id => state.readyVotes.has(id)) || state.started) return;
     beginMatch();
   }, true);
 
